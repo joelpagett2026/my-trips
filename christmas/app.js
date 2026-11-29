@@ -103,7 +103,7 @@ function renderPerson(p){
  const notNeeded=giftNotNeeded(p);
  return '<section class="family-row" aria-label="Gifts for '+esc(p.name)+'"><header class="person-head"><div class="person-heading"><h3>'+esc(p.name)+'</h3>'+
  (gifts.length?'<span class="person-progress'+(done===gifts.length?' complete':'')+'">'+done+' / '+gifts.length+' ready</span>':notNeeded?'<span class="no-gift-badge">No gift needed</span>':'')+'</div><div class="person-actions">'+
- '<button type="button" class="add-present" data-action="add-gift" data-person-id="'+esc(p.id)+'" aria-label="Add a gift for '+esc(p.name)+'">＋ <span>Add gift</span></button>'+
+ (!notNeeded?'<button type="button" class="add-present" data-action="add-gift" data-person-id="'+esc(p.id)+'" aria-label="Add a gift for '+esc(p.name)+'">＋ <span>Add gift</span></button>':'')+
  '<details class="overflow"><summary data-person-options="'+esc(p.id)+'" aria-label="Options for '+esc(p.name)+'" title="Recipient options">⋯</summary><div class="overflow-panel"><button type="button" data-action="edit-person" data-id="'+esc(p.id)+'">Edit person / budget</button>'+
  (!gifts.length?'<button type="button" data-action="toggle-no-gift" data-id="'+esc(p.id)+'">'+(notNeeded?'Gift needed':'No gift needed')+'</button>':'')+
  '<button class="delete-option" type="button" data-action="delete-person" data-id="'+esc(p.id)+'">Remove person</button></div></details></div></header>'+
