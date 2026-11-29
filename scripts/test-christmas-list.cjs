@@ -122,6 +122,26 @@ async function main(){
  assert.equal(ui.saved.at(-1).activeYear,year);
  assert.equal(ui.element('#total-planned').textContent,'£32.25','Archived gift and cost remain intact');
 
+ const classified=await fixture(ui.saved.at(-1));
+ classified.click('add-gift',null,{personId:'test-1'});
+ assert.match(classified.element('#editor-form').innerHTML,/<option value="personal" selected>Personal cost/);
+ classified.submit({name:'Client gift',personId:'test-1',status:'ordered',price:'19.75',costType:'business'});
+ await classified.settle();
+ const businessRecord=classified.saved.at(-1);
+ const businessGift=businessRecord.years[String(year)].gifts.find(g=>g.name==='Client gift');
+ assert.equal(businessGift.costType,'business');
+ assert.equal(classified.element('#personal-cost').textContent,'£32.25');
+ assert.equal(classified.element('#business-cost').textContent,'£19.75');
+ assert.equal(classified.element('#business-spent').textContent,'£19.75');
+
+ const reopened=await fixture(businessRecord);
+ reopened.click('edit-gift',businessGift.id);
+ assert.match(reopened.element('#editor-form').innerHTML,/<option value="business" selected>Business cost/);
+ reopened.submit({name:'Client gift',personId:'test-1',status:'ordered',price:'19.75',costType:'personal'});
+ await reopened.settle();
+ assert.equal(reopened.element('#personal-cost').textContent,'£52.00');
+ assert.equal(reopened.element('#business-cost').textContent,'£0.00');
+
  // Legacy groups and gift metadata must survive the visual redesign.
  const legacy={schema:1,activeYear:year,years:{[String(year)]:{
   people:[{id:'existing-person',name:'Mum',group:'other',budget:90}],

@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/christmas/style.css?v=11">
 <script src="/auth.js?v=4"></script><script src="/db.js?v=fitness1"></script>
-<script defer src="/christmas/app.js?v=8"></script>
+<script defer src="/christmas/app.js?v=8.1"></script>
 </head><body>
 <div id="app">
   <nav class="planner-nav" aria-label="Christmas Present Tracker">
@@ -23,7 +23,8 @@
       </div>
       <div class="spending-summary" aria-label="Christmas budget summary">
         <div class="legend" aria-label="Gift statuses"><span><i class="dot blank"></i> Not bought</span><span><i class="dot ordered"></i> Ordered</span><span><i class="dot delivered"></i> Bought / delivered</span></div>
-        <div class="spending-values"><span>Spent <output id="total-spent">£0.00</output></span><span>Still to buy <output id="total-planned">£0.00</output></span></div>
+        <div class="spending-values"><div><strong>Personal cost <output id="personal-cost">£0.00</output></strong><br>Spent <output id="total-spent">£0.00</output> · Still to buy <output id="total-planned">£0.00</output></div>
+          <div><strong>Business cost <output id="business-cost">£0.00</output></strong><br>Spent <output id="business-spent">£0.00</output> · Still to buy <output id="business-planned">£0.00</output></div></div>
       </div>
     </header>
     <div id="error" role="alert" class="alert" hidden></div>

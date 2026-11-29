@@ -18,6 +18,11 @@ const spending = gifts => ({
  spent:currency(gifts.filter(g=>ordered(g.status)||delivered(g.status)).reduce((sum,g)=>sum+giftCost(g),0)),
  planned:currency(gifts.filter(g=>!ordered(g.status)&&!delivered(g.status)).reduce((sum,g)=>sum+giftCost(g),0))
 });
+const COST_TYPES = [
+ {id:'personal',label:'Personal cost'},
+ {id:'business',label:'Business cost'}
+];
+const costType = gift => gift?.costType === 'business' ? 'business' : 'personal';
 const GROUPS = [
  {id:'personal',name:'Personal Presents',people:['Joel','Jon']},
  {id:'jon',name:"Jon's Family",people:['Kevin','Valerie','Mark']},
@@ -52,7 +57,7 @@ function totals(){
  const done=gifts.filter(g=>delivered(g.status)).length;
  const waiting=gifts.filter(g=>ordered(g.status)).length;
  const remaining=gifts.length-done-waiting;
- return {total:gifts.length,done,waiting,remaining,notNeeded:yearData().people.filter(giftNotNeeded).length,...spending(gifts),percent:gifts.length?Math.round(100*done/gifts.length):0,orderedPercent:gifts.length?Math.round(100*waiting/gifts.length):0};
+ return {total:gifts.length,done,waiting,remaining,notNeeded:yearData().people.filter(giftNotNeeded).length,percent:gifts.length?Math.round(100*done/gifts.length):0,orderedPercent:gifts.length?Math.round(100*waiting/gifts.length):0};
 }
 function yearOptions(){return Object.keys(state.years).sort((a,b)=>Number(b)-Number(a)).map(y=>'<option value="'+esc(y)+'"'+(Number(y)===state.activeYear?' selected':'')+'>'+esc(y)+'</option>').join('');}
 function renderHeader(){
@@ -61,8 +66,14 @@ function renderHeader(){
  $('#total-progress').textContent=t.done+' of '+t.total+' completed';
  const allNotNeeded=t.notNeeded>0&&t.notNeeded===yearData().people.length;
  $('#total-left').textContent=allNotNeeded?'No gifts needed this Christmas':(t.total===0?'Add your first present':t.remaining===0&&t.waiting===0?'All presents delivered!':t.waiting+' ordered · '+t.remaining+' not bought')+(t.notNeeded?' · '+t.notNeeded+' no gift needed':'');
- $('#total-spent').textContent=money(t.spent);
- $('#total-planned').textContent=money(t.planned);
+ const gifts=yearData().gifts;
+ for(const {id} of COST_TYPES){
+  const {spent,planned}=spending(gifts.filter(gift=>costType(gift)===id));
+  const prefix=id==='personal'?'total':'business';
+  $('#'+id+'-cost').textContent=money(currency(spent+planned));
+  $('#'+prefix+'-spent').textContent=money(spent);
+  $('#'+prefix+'-planned').textContent=money(planned);
+ }
  $('#total-bar').style.width=(t.total?100*t.done/t.total:0)+'%';
  $('#total-ordered-bar').style.width=(t.total?100*t.waiting/t.total:0)+'%';
  $('#total-track').setAttribute('aria-valuenow',String(t.percent));
@@ -74,7 +85,7 @@ function renderGift(g){
  const unit=(ordered(g.status)||delivered(g.status))?paidUnitCost(g):Number(g.price)||0;
  const next=stage==='not-bought'?'Ordered':stage==='ordered'?'Bought / delivered':'Not bought';
  return '<div class="present '+stage+'">' +
- '<span class="gift-name">'+name+(count(g)>1?'<small class="gift-quantity">× '+count(g)+'</small>':'')+'</span>'+
+ '<span class="gift-name">'+name+(count(g)>1?'<small class="gift-quantity">× '+count(g)+'</small>':'')+(costType(g)==='business'?'<small class="gift-quantity">Business</small>':'')+'</span>'+
  '<button class="present-toggle" type="button" data-action="toggle-gift" data-id="'+esc(g.id)+'" aria-label="'+name+': '+label+'. Change to '+next+'." title="Change to '+next+'"><span class="tick" aria-hidden="true">'+(stage==='delivered'?'✓':stage==='ordered'?'◷':'○')+'</span><span class="status-label">'+(stage==='delivered'?'<span class="status-full">Bought / delivered</span><span class="status-short">Bought</span>':label)+'</span></button>'+
  '<label class="gift-price"><span>£</span><input type="number" inputmode="decimal" min="0" max="1000000" step="0.01" data-price-gift="'+esc(g.id)+'" aria-label="Cost per item for '+name+'" value="'+esc(currency(unit).toFixed(2))+'"></label>'+
  '<details class="overflow"><summary aria-label="Options for '+name+'" title="Gift options">⋯</summary><div class="overflow-panel"><button type="button" data-action="edit-gift" data-id="'+esc(g.id)+'">Edit gift</button><button class="delete-option" type="button" data-action="delete-gift" data-id="'+esc(g.id)+'">Delete gift</button></div></details></div>';
@@ -253,7 +264,8 @@ function openGift(id,personHint){
  '<label class="field">Present<input name="name" maxlength="140" required value="'+esc(g?.name||'')+'" placeholder="e.g. Scarf, concert tickets…"></label>'+
  '<label class="field">Who is it for?<select name="personId">'+d.people.map(p=>'<option value="'+esc(p.id)+'"'+((g?.personId||personHint||d.people[0].id)===p.id?' selected':'')+'>'+esc(p.name)+' · '+esc(GROUPS.find(gr=>gr.id===groupFor(p))?.name||'Personal Presents')+'</option>').join('')+'</select></label>'+
  '<label class="field">Status<select name="status">'+[['to_buy','Not bought'],['ordered','Ordered'],['received','Bought / delivered']].map(([value,label])=>'<option value="'+value+'"'+((g?giftStage(g.status):'not-bought')===(value==='received'?'delivered':value==='ordered'?'ordered':'not-bought')?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
- '<label class="field">Cost per item (£)<input name="price" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" required value="'+esc(currency(g?(ordered(g.status)||delivered(g.status)?paidUnitCost(g):g.price):0).toFixed(2))+'"></label></div>'+
+ '<label class="field">Cost per item (£)<input name="price" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" required value="'+esc(currency(g?(ordered(g.status)||delivered(g.status)?paidUnitCost(g):g.price):0).toFixed(2))+'"></label>'+
+ '<label class="field">Cost type<select name="costType">'+COST_TYPES.map(({id,label})=>'<option value="'+id+'"'+(costType(g)===id?' selected':'')+'>'+label+'</option>').join('')+'</select></label></div>'+
  '<div class="modal-actions">'+(g?'<button class="danger" id="delete-gift" type="button">Delete</button>':'')+
  '<button type="button" class="quiet" id="cancel-editor">Cancel</button><button type="submit" class="primary">'+(g?'Save changes':'Add present')+'</button></div>';
  $('#cancel-editor').onclick=()=>$('#editor').close();
@@ -267,11 +279,12 @@ function saveGift(ev){
  const name=String(fd.get('name')||'').trim(),personId=String(fd.get('personId')||'');
  const selection=String(fd.get('status')||'to_buy'),rawPrice=String(fd.get('price')??'').trim();
  if(!name||!yearData().people.some(p=>p.id===personId)||!['to_buy','ordered','received'].includes(selection)||!validCost(rawPrice)){toast('Enter a present, recipient and valid cost.');return;}
+ const selectedCostType=costType({costType:fd.get('costType')});
  const price=currency(rawPrice),d=yearData(),index=d.gifts.findIndex(g=>g.id===editId);
  const old=index>=0?d.gifts[index]:null;
  // Preserve retailer links, notes, quantities, and historical delivered/wrapped status.
  const newStatus=selection==='received'&&old?.status==='wrapped'?'wrapped':selection;
- const gift={...(old||{}),id:old?.id||uid(),name,personId,status:newStatus,price,actualPrice:old?.actualPrice!==undefined&&old?.actualPrice!==null&&old.actualPrice!==''?price:old?.actualPrice??'',quantity:old?.quantity||1};
+ const gift={...(old||{}),id:old?.id||uid(),name,personId,status:newStatus,price,costType:selectedCostType,actualPrice:old?.actualPrice!==undefined&&old?.actualPrice!==null&&old.actualPrice!==''?price:old?.actualPrice??'',quantity:old?.quantity||1};
  if(index>=0)d.gifts[index]=gift;else d.gifts.push(gift);
  const recipient=d.people.find(p=>p.id===personId);
  if(recipient.noGiftNeeded===true)recipient.noGiftNeeded=false;
