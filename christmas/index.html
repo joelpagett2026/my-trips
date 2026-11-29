@@ -5,7 +5,7 @@
 <title>Christmas Present Tracker · Joel Pagett</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="/christmas/style.css?v=13">
+<link rel="stylesheet" href="/christmas/style.css?v=14">
 <script src="/auth.js?v=4"></script><script src="/db.js?v=fitness1"></script>
 <script defer src="/christmas/app.js?v=8.3"></script>
 </head><body>
@@ -21,21 +21,39 @@
         <div class="progress-copy"><strong id="total-progress">0 of 0 completed</strong><span id="total-left">Add your first gift</span></div>
         <div class="progress-track" role="progressbar" aria-label="Presents bought or delivered" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="total-track"><span id="total-bar" class="progress-complete" style="width:0%"></span><span id="total-ordered-bar" class="progress-ordered" style="width:0%"></span></div>
       </div>
-      <div class="spending-summary" aria-label="Christmas budget summary">
-        <div class="legend" aria-label="Gift statuses"><span><i class="dot blank"></i> Not bought</span><span><i class="dot ordered"></i> Ordered</span><span><i class="dot delivered"></i> Bought / delivered</span></div>
-        <div class="spending-values"><div><strong>Personal cost <output id="personal-cost">£0.00</output></strong><br>Spent <output id="total-spent">£0.00</output> · Still to buy <output id="total-planned">£0.00</output></div>
-          <div><strong>Business cost <output id="business-cost">£0.00</output></strong><br>Spent <output id="business-spent">£0.00</output> · Still to buy <output id="business-planned">£0.00</output></div></div>
-      </div>
+      <div class="legend" aria-label="Gift statuses"><span><i class="dot blank"></i> Not bought</span><span><i class="dot ordered"></i> Ordered</span><span><i class="dot delivered"></i> Bought / delivered</span></div>
     </header>
     <div id="error" role="alert" class="alert" hidden></div>
     <div id="recovery" role="alert" class="alert" hidden></div>
     <section id="group-grid" class="group-grid" aria-label="Christmas present family groups"><div class="loading">Loading family list…</div></section>
+    <section class="budget-summary" aria-labelledby="budget-title">
+      <h2 id="budget-title">Christmas budget</h2>
+      <div class="budget-columns">
+        <div class="budget-category">
+          <h3>Personal</h3>
+          <output class="budget-total" id="personal-cost">£0.00</output>
+          <dl class="budget-breakdown">
+            <div><dt>Spent</dt><dd><output id="total-spent">£0.00</output></dd></div>
+            <div><dt>Still to buy</dt><dd><output id="total-planned">£0.00</output></dd></div>
+          </dl>
+        </div>
+        <div class="budget-category">
+          <h3>Business</h3>
+          <output class="budget-total" id="business-cost">£0.00</output>
+          <dl class="budget-breakdown">
+            <div><dt>Spent</dt><dd><output id="business-spent">£0.00</output></dd></div>
+            <div><dt>Still to buy</dt><dd><output id="business-planned">£0.00</output></dd></div>
+          </dl>
+        </div>
+      </div>
+      <p>Spent includes ordered and delivered gifts.</p>
+    </section>
     <footer class="planner-toolbar">
       <div class="year-actions">
         <label class="year-picker"><span>Christmas</span><select id="year-select" aria-label="Christmas year"><option>2026</option></select></label>
         <button type="button" class="quiet" data-action="new-year">＋ Start next Christmas</button>
       </div>
-      <div class="save-copy"><span id="save-status" role="status" aria-live="polite">Connecting…</span><small>Spent includes ordered and delivered gifts.</small></div>
+      <div class="save-copy"><span id="save-status" role="status" aria-live="polite">Connecting…</span></div>
     </footer>
   </main>
 </div>
