@@ -1,0 +1,19 @@
+@media (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) and (-webkit-background-clip: text) {
+    /*
+     * A full-width fixed surface over WebKit's 10px thin-border threshold
+     * gives the iOS status bar a solid colour to sample. Clipping to empty
+     * text keeps the surface from painting over or intercepting the menu.
+     */
+    .ios-status-bar-surface {
+      position: fixed;
+      inset: 0 0 auto;
+      height: 11px;
+      z-index: 2147483647;
+      pointer-events: none;
+      background-color: #333335;
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+  }
+}

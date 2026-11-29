@@ -201,6 +201,7 @@ $coreFiles = [
     'settings-backup.js',
     'datepicker.js',
     'budget-live-redesign.js',
+    'ios-standalone-header.css',
     'itinerary-style.css',
     'itinerary-v2-style.css',
     'new-trip-v2.html',
