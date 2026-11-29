@@ -31,4 +31,4 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
 @media(min-width:801px){.group-head{padding:16px 24px}.family-row{padding-block:10px 12px}.person-actions .add-present,.person-actions summary{min-height:32px}.present{min-height:44px;padding-block:3px}.person-total{margin-bottom:5px}}
 @media(prefers-reduced-motion:reduce){.progress-track span{transition:none}}
 
-.gift-cost-type{display:block;text-align:right;padding-right:4px;color:var(--muted);font-size:.6875rem;line-height:1.2}
+.gift-cost-type{display:block;margin-top:-5px;text-align:right;padding-right:4px;color:var(--muted);font-size:.6875rem;line-height:1.2}
