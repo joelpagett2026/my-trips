@@ -85,9 +85,10 @@ function renderGift(g){
  const unit=(ordered(g.status)||delivered(g.status))?paidUnitCost(g):Number(g.price)||0;
  const next=stage==='not-bought'?'Ordered':stage==='ordered'?'Bought / delivered':'Not bought';
  return '<div class="present '+stage+'">' +
- '<span class="gift-name">'+name+(count(g)>1?'<small class="gift-quantity">× '+count(g)+'</small>':'')+(costType(g)==='business'?'<small class="gift-quantity">Business</small>':'')+'</span>'+
+ '<span class="gift-name">'+name+(count(g)>1?'<small class="gift-quantity">× '+count(g)+'</small>':'')+'</span>'+
  '<button class="present-toggle" type="button" data-action="toggle-gift" data-id="'+esc(g.id)+'" aria-label="'+name+': '+label+'. Change to '+next+'." title="Change to '+next+'"><span class="tick" aria-hidden="true">'+(stage==='delivered'?'✓':stage==='ordered'?'◷':'○')+'</span><span class="status-label">'+(stage==='delivered'?'<span class="status-full">Bought / delivered</span><span class="status-short">Bought</span>':label)+'</span></button>'+
- '<label class="gift-price"><span>£</span><input type="number" inputmode="decimal" min="0" max="1000000" step="0.01" data-price-gift="'+esc(g.id)+'" aria-label="Cost per item for '+name+'" value="'+esc(currency(unit).toFixed(2))+'"></label>'+
+ '<div class="gift-cost"><label class="gift-price"><span>£</span><input type="number" inputmode="decimal" min="0" max="1000000" step="0.01" data-price-gift="'+esc(g.id)+'" aria-label="Cost per item for '+name+'" value="'+esc(currency(unit).toFixed(2))+'"></label>'+
+ (costType(g)==='business'?'<small class="gift-cost-type">Business</small>':'')+'</div>'+
  '<details class="overflow"><summary aria-label="Options for '+name+'" title="Gift options">⋯</summary><div class="overflow-panel"><button type="button" data-action="edit-gift" data-id="'+esc(g.id)+'">Edit gift</button><button class="delete-option" type="button" data-action="delete-gift" data-id="'+esc(g.id)+'">Delete gift</button></div></details></div>';
 }
 function personCosts(p,gifts){
