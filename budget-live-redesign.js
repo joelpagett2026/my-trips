@@ -7,13 +7,25 @@ function model(state){
  for(const h of state.meta?.hotels||[]){if(!h?.name)continue;add('hotel:'+JSON.stringify([h.name.trim().toLowerCase(),h.checkin,h.checkout,h.ref]),'Hotels',h.name,h.nightly,true,[h.checkin,h.checkout].filter(Boolean).join(' – '),h.ref);}
  for(const d of state.days||[])for(const it of d.items||[]){if(!it)continue;const b=it.booking||{},mode=it.transport?.mode||it.kicker||'Transport';
  const key=it.visitGroupId||it._id||JSON.stringify([it.type,it.title,d.date,it.time,b.ref]);
- if(it.type==='move'&&mode==='Car Hire / Road Trip'){if(it.transport?.hire){const h=it.transport.hire,c=h.costs||{};const raw=c.total!==undefined&&c.total!==''?c.total:['hire','insurance','driver','extras'].reduce((s,k)=>s+(pence(c[k])||0),0)/100;add('car:'+ (h.ref||key),'Car Hire',h.company||'Car hire',raw,true,d.date,h.ref);}continue;}
+ if(it.type==='move'&&mode==='Car Hire / Road Trip'){
+  const hire=it.transport?.hire;
+  if(hire){
+   const costs=hire.costs||{};
+   let raw=costs.total;
+   if(raw===undefined||raw===''){
+    const amounts=['hire','insurance','driver','extras'].map(key=>pence(costs[key])).filter(amount=>amount!==null);
+    raw=amounts.length?amounts.reduce((sum,amount)=>sum+amount,0)/100:null;
+   }
+   add('car:'+(hire.ref||key),'Car Hire',hire.company||'Car hire',raw,true,d.date,hire.ref);
+  }
+  continue;
+ }
  const category=it.type==='move'?(mode==='Flight'?'Flights':'Transport'):['act','ticket','attraction'].includes(it.type)?'Attractions':null;
  if(category)add(category+':'+key,category,it.title,b.price,false,d.date,b.ref);
  }
  const budget=state.meta?.budget||{};
  if(budget.carHireCost!==undefined&&budget.carHireCost!==null&&String(budget.carHireCost)!==''){for(let i=rows.length-1;i>=0;i--)if(rows[i].category==='Car Hire')rows.splice(i,1);add('car-override','Car Hire','Car hire override',budget.carHireCost,true,'Replaces rental booking costs');}
- if(pence(budget.fuelCost))add('fuel','Car Hire','Fuel',budget.fuelCost,true);
+ if(pence(budget.fuelCost)!==null)add('fuel','Car Hire','Fuel',budget.fuelCost,true);
  return {travellers,rows,total:rows.reduce((s,r)=>s+r.party,0)};
 }
 window.BudgetCosts={model,pence};
@@ -33,11 +45,11 @@ function chartData(sums){return [
  {name:'Car Hire',value:sums[4],color:colors[4]}
 ];}
 function donut(groups){
- const total=groups.reduce((sum,g)=>sum+g.value,0);let offset=0;
+ const total=groups.reduce((sum,g)=>sum+g.value,0),hasCosts=groups.length>0;let offset=0;
  const segments=groups.filter(g=>g.value>0).map(g=>{const share=g.value/total*100;
  const circle=`<circle cx="100" cy="100" r="76" fill="none" stroke="${g.color}" stroke-width="22" pathLength="100" stroke-dasharray="${share} ${100-share}" stroke-dashoffset="${-offset}" transform="rotate(-90 100 100)"><title>${esc(g.name)}: ${cash(g.value)} (${Math.round(share)}%)</title></circle>`;offset+=share;return circle;
  }).join('');
- return `<div class="bd-donut"><svg viewBox="0 0 200 200" role="img" aria-label="${total?'Cost split by category; exact amounts are listed alongside.':'No costs entered yet'}"><circle cx="100" cy="100" r="76" fill="none" stroke="#edf0f1" stroke-width="22"/>${segments}</svg><div class="bd-donut-label"><strong>${total?'Cost split':'No costs'}</strong><span>${total?'by category':'entered yet'}</span></div></div>`;
+ return `<div class="bd-donut"><svg viewBox="0 0 200 200" role="img" aria-label="${total?'Cost split by category; exact amounts are listed alongside.':hasCosts?'Entered costs total £0.00':'No costs entered yet'}"><circle cx="100" cy="100" r="76" fill="none" stroke="#edf0f1" stroke-width="22"/>${segments}</svg><div class="bd-donut-label"><strong>${total?'Cost split':hasCosts?cash(0):'No costs'}</strong><span>${total?'by category':hasCosts?'total entered':'entered yet'}</span></div></div>`;
 }
 window.BudgetCosts.chartData=chartData;
 let filter='All costs';
@@ -45,12 +57,26 @@ function render(){const root=document.getElementById('budget-main');if(!root||ty
  // Allocate fractional pennies in per-person display once, so item and category sums reconcile exactly.
  let cumulative=0,allocated=0;for(const r of m.rows){cumulative+=r.party;const next=Math.round(cumulative/div);r.display=next-allocated;allocated=next;}
  const sums=categories.map(c=>m.rows.filter(r=>r.category===c).reduce((s,r)=>s+r.display,0));
+ const pricedRows=m.rows.filter(r=>r.amount!==null&&(r.category!=='Attractions'||r.amount>0));
+ const visibleCategories=categories.filter(category=>pricedRows.some(r=>r.category===category));
+ if(filter!=='All costs'&&!visibleCategories.includes(filter))filter='All costs';
+ const panels=visibleCategories.filter(category=>filter==='All costs'||filter===category);
  const suffix=pp?'per person':'whole party';
- const groups=chartData(sums),dayCount=(STATE.days||[]).length;
+ const chartCategories=new Set(visibleCategories.map(category=>category==='Flights'||category==='Transport'?'Flights & transport':category));
+ const groups=chartData(sums).filter(group=>chartCategories.has(group.name)),dayCount=(STATE.days||[]).length;
  root.innerHTML=`<div class="bd-toolbar"><div><h2>Trip budget</h2><p>Your costs, at a glance</p></div><div class="bd-controls"><div class="bd-toggle" role="group" aria-label="Budget totals"><button data-mode="person" aria-pressed="${pp}">Per person</button><button data-mode="party" aria-pressed="${!pp}">Whole party</button></div><label>Travellers <input id="bd-travellers" type="number" min="1" max="100" step="1" value="${m.travellers}" ${readOnly?'disabled':''}></label></div></div>
- <section class="bd-overview" aria-label="Budget overview"><div class="bd-quick-totals"><div class="bd-kicker">${pp?'Per-person budget':'Whole-party budget'}</div><div class="bd-main-total">${fmt(m.total)}</div><div class="bd-caption">${m.travellers} traveller${m.travellers===1?'':'s'} · ${m.rows.filter(r=>r.amount!==null).length} priced entries</div><div class="bd-secondary-totals"><div><span>${pp?'Whole party':'Per person'}</span><strong>${pp?cash(m.total):cash(m.total/m.travellers)}</strong></div><div><span>Daily · ${suffix}</span><strong>${dayCount?fmt(m.total/dayCount):'—'}</strong></div></div></div><div class="bd-chart-area">${donut(groups)}<div class="bd-legend"><div class="bd-kicker">Where the money goes · ${suffix}</div>${groups.map(g=>`<div class="bd-legend-row"><span class="bd-dot" style="background:${g.color}"></span><span class="bd-legend-name">${g.name}</span><span class="bd-legend-pct">${allocated?Math.round(g.value/allocated*100):0}%</span><strong>${cash(g.value)}</strong></div>`).join('')}<div class="bd-legend-total"><span>Total</span><strong>${fmt(m.total)}</strong></div></div></div></section>
- <div class="bd-filters" role="group" aria-label="Cost categories">${['All costs',...categories].map(c=>`<button data-category="${c}" style="--pill-color:${c==='All costs'?'#555':colors[categories.indexOf(c)]}" aria-pressed="${filter===c}"><span class="bd-filter-icon">${categoryIcon(c)}</span>${c}</button>`).join('')}</div><div class="bv-breakdown"><div class="bv-breakdown-title">Itemised costs · ${suffix}</div><div class="bv-grid">${categories.map((c,i)=>{if(filter!=='All costs'&&filter!==c)return '';const rows=m.rows.filter(r=>r.category===c);return `<section class="bv-panel" style="--accent:${colors[i]}"><div class="bv-panel-head"><span class="bv-panel-title"><span class="bd-section-icon">${categoryIcon(c)}</span>${c}<span class="bv-panel-subcount">${rows.length} entries</span></span><span class="bv-panel-total">${cash(sums[i])}</span></div>${rows.map(r=>`<div class="bv-row"><div class="bv-row-info"><div class="bv-row-name">${esc(r.name)}</div><div class="bv-row-meta">${esc(r.meta)}${r.ref?' · Ref: '+esc(r.ref):''}</div><span class="bd-basis">${r.shared?(c==='Hotels'?'Shared · total stay':'Shared total'):'Per person'}</span><span class="bv-row-sub">Entered: ${r.amount===null?'No price yet':cash(r.amount)}${r.shared&&pp?' ÷ '+m.travellers:!r.shared&&!pp?' × '+m.travellers:''}</span></div><div class="bv-row-right"><div class="bv-row-cost">${r.amount===null?'—':cash(r.display)}</div><div class="bv-row-sub">${suffix}</div></div></div>`).join('')||'<div class="bd-car-static">No costs entered</div>'}</section>`}).join('')}</div></div><div class="bv-footer">Hotel amounts cover the entire stay and are shared, along with car hire and fuel. Flights, attractions and other transport are entered per person. Missing prices are excluded. </div>`;
- if(!readOnly){const panel=[...root.querySelectorAll('.bv-panel')].find(p=>p.querySelector('.bv-panel-title').textContent.startsWith('Car Hire'));if(panel){const fields=document.createElement('div');fields.className='bd-car-inputs';fields.innerHTML=['carHireCost','fuelCost'].map((key,i)=>'<label class="bd-car-field"><span class="bd-car-field-label">'+(i?'Fuel · shared total':'Rental override · shared total')+'</span><span class="bd-money-input"><span>£</span><input type="number" min="0" step="0.01" data-cost="'+key+'" value="'+esc(STATE.meta?.budget?.[key]??'')+'" placeholder="0.00"></span><span class="bd-car-help">'+(i?'Added once to the shared total.':'Leave blank to use car hire bookings.')+'</span></label>').join('');panel.appendChild(fields);fields.querySelectorAll('input').forEach(input=>input.onchange=()=>{if(input.value!==''&&(!Number.isFinite(Number(input.value))||Number(input.value)<0))return;STATE.meta.budget=STATE.meta.budget||{};if(input.value==='')delete STATE.meta.budget[input.dataset.cost];else STATE.meta.budget[input.dataset.cost]=Number(input.value);scheduleSave();render()});}}
+ <section class="bd-overview" aria-label="Budget overview"><div class="bd-quick-totals"><div class="bd-kicker">${pp?'Per-person budget':'Whole-party budget'}</div><div class="bd-main-total">${fmt(m.total)}</div><div class="bd-caption">${m.travellers} traveller${m.travellers===1?'':'s'} · ${pricedRows.length} priced entries</div><div class="bd-secondary-totals"><div><span>${pp?'Whole party':'Per person'}</span><strong>${pp?cash(m.total):cash(m.total/m.travellers)}</strong></div><div><span>Daily · ${suffix}</span><strong>${dayCount?fmt(m.total/dayCount):'—'}</strong></div></div></div><div class="bd-chart-area">${donut(groups)}<div class="bd-legend"><div class="bd-kicker">Where the money goes · ${suffix}</div>${groups.map(g=>`<div class="bd-legend-row"><span class="bd-dot" style="background:${g.color}"></span><span class="bd-legend-name">${g.name}</span><span class="bd-legend-pct">${allocated?Math.round(g.value/allocated*100):0}%</span><strong>${cash(g.value)}</strong></div>`).join('')}<div class="bd-legend-total"><span>Total</span><strong>${fmt(m.total)}</strong></div></div></div></section>
+ ${panels.length?`<div class="bd-filters" role="group" aria-label="Cost categories">${['All costs',...visibleCategories].map(c=>`<button data-category="${c}" style="--pill-color:${c==='All costs'?'#555':colors[categories.indexOf(c)]}" aria-pressed="${filter===c}"><span class="bd-filter-icon">${categoryIcon(c)}</span>${c}</button>`).join('')}</div>
+ <div class="bv-breakdown"><div class="bv-breakdown-title">Itemised costs · ${suffix}</div><div class="bv-grid">${panels.map(c=>{
+  const i=categories.indexOf(c),rows=pricedRows.filter(r=>r.category===c);
+  return `<section class="bv-panel" data-cost-panel="${c}" style="--accent:${colors[i]}"><div class="bv-panel-head"><span class="bv-panel-title"><span class="bd-section-icon">${categoryIcon(c)}</span>${c}<span class="bv-panel-subcount">${rows.length} entries</span></span><span class="bv-panel-total">${cash(sums[i])}</span></div>${rows.map(r=>`<div class="bv-row"><div class="bv-row-info"><div class="bv-row-name">${esc(r.name)}</div><div class="bv-row-meta">${esc(r.meta)}${r.ref?' · Ref: '+esc(r.ref):''}</div><span class="bd-basis">${r.shared?(c==='Hotels'?'Shared · total stay':'Shared total'):'Per person'}</span><span class="bv-row-sub">Entered: ${cash(r.amount)}${r.shared&&pp?' ÷ '+m.travellers:!r.shared&&!pp?' × '+m.travellers:''}</span></div><div class="bv-row-right"><div class="bv-row-cost">${cash(r.display)}</div><div class="bv-row-sub">${suffix}</div></div></div>`).join('')}</section>`
+ }).join('')}</div></div><div class="bv-footer">Hotel amounts cover the entire stay and are shared, along with car hire and fuel. Flights, attractions and other transport are entered per person. Missing prices are excluded. </div>`:''}`;
+ if(!readOnly){
+  const carPanel=root.querySelector('.bv-panel[data-cost-panel="Car Hire"]');
+  if(carPanel||!visibleCategories.includes('Car Hire')){
+   const fields=document.createElement('div');fields.className=carPanel?'bd-car-inputs':'bd-car-inputs bd-car-inputs-standalone';fields.innerHTML=['carHireCost','fuelCost'].map((key,i)=>'<label class="bd-car-field"><span class="bd-car-field-label">'+(i?'Fuel · shared total':'Rental override · shared total')+'</span><span class="bd-money-input"><span>£</span><input type="number" min="0" step="0.01" data-cost="'+key+'" value="'+esc(STATE.meta?.budget?.[key]??'')+'" placeholder="0.00"></span><span class="bd-car-help">'+(i?'Added once to the shared total.':'Leave blank to use car hire bookings.')+'</span></label>').join('');(carPanel||root).appendChild(fields);fields.querySelectorAll('input').forEach(input=>input.onchange=()=>{if(input.value!==''&&(!Number.isFinite(Number(input.value))||Number(input.value)<0))return;STATE.meta.budget=STATE.meta.budget||{};if(input.value==='')delete STATE.meta.budget[input.dataset.cost];else STATE.meta.budget[input.dataset.cost]=Number(input.value);scheduleSave();render()});
+  }
+ }
  root.querySelectorAll('[data-category]').forEach(b=>b.onclick=()=>{filter=b.dataset.category;render()});
  root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(readOnly){renderWithMode(b.dataset.mode);return;}STATE.meta.budget=STATE.meta.budget||{};STATE.meta.budget.displayMode=b.dataset.mode;scheduleSave();render()});
  root.querySelector('#bd-travellers').onchange=e=>{const n=Number(e.target.value);if(!Number.isInteger(n)||n<1||n>100){e.target.value=m.travellers;return;}STATE.meta.trav=String(n);scheduleSave();render()};
@@ -99,7 +125,8 @@ const style=document.createElement('style');style.textContent=`
 #budget-main .bd-filter-icon svg{width:14px;height:14px}
 #budget-main .bv-breakdown{padding:0}
 #budget-main .bv-breakdown-title{font-size:9px;font-weight:800;letter-spacing:.065em;color:#7a8a92;text-transform:uppercase;margin:0 0 10px}
-#budget-main .bv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;align-items:start}
+#budget-main .bv-grid{display:block;column-count:2;column-gap:15px;margin-bottom:-15px}
+#budget-main .bv-grid>.bv-panel{display:inline-block;width:100%;vertical-align:top;break-inside:avoid;margin:0 0 15px}
 #budget-main .bv-panel{min-width:0;overflow:hidden;background:#fff;border:1px solid #e1e6e8;border-radius:13px;box-shadow:none}
 #budget-main .bv-panel:before{display:none}
 #budget-main .bv-panel-head{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:12px 14px;min-height:53px;background:#fff}
@@ -117,8 +144,8 @@ const style=document.createElement('style');style.textContent=`
 #budget-main .bv-row-sub{font-size:9px;color:#8e9da5;line-height:1.4;margin-top:3px}
 #budget-main .bv-row-right{text-align:right;min-width:70px}
 #budget-main .bv-row-cost{font-size:12px;font-weight:800;color:#344b55;white-space:nowrap}
-#budget-main .bd-car-static{padding:14px;color:#95a2a8;font-size:11px}
 #budget-main .bd-car-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:13px 14px;border-top:1px solid var(--line)}
+#budget-main .bd-car-inputs-standalone{--accent:#6e5090;margin-top:15px;background:#fff;border:1px solid #e1e6e8;border-radius:13px}
 #budget-main .bd-car-field{min-width:0}
 #budget-main .bd-car-field-label{display:block;font-size:9px;color:#6d818c;margin-bottom:6px;font-weight:700}
 #budget-main .bd-money-input{display:flex;align-items:center;gap:5px;border:1px solid #dce3e6;border-radius:8px;padding-left:10px;color:var(--accent);font-size:12px}
@@ -127,7 +154,7 @@ const style=document.createElement('style');style.textContent=`
 #budget-main .bv-footer{margin:14px 0 0;background:transparent;padding:0;border:0;font-size:10px;color:#85959e;line-height:1.6}
 #budget-main button:focus-visible,#budget-main input:focus-visible{outline:2px solid #3d7c8b;outline-offset:3px}
 @media(max-width:1100px){#budget-main .bd-overview{gap:16px;grid-template-columns:minmax(195px,.75fr) minmax(320px,1.5fr);padding:16px}#budget-main .bd-chart-area{grid-template-columns:140px minmax(0,1fr);gap:12px;padding-left:16px}#budget-main .bd-donut{width:140px}}
-@media(max-width:820px){#budget-main{padding:18px 14px 24px}#budget-main .bd-toolbar{align-items:flex-start;flex-wrap:wrap;gap:12px}#budget-main .bv-grid{grid-template-columns:1fr}#budget-main .bd-overview{grid-template-columns:1fr;gap:16px}#budget-main .bd-quick-totals{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}#budget-main .bd-quick-totals>.bd-kicker,#budget-main .bd-main-total,#budget-main .bd-caption{grid-column:1}#budget-main .bd-secondary-totals{grid-column:2;grid-row:1/4;border:0;padding:0;margin:0;justify-content:flex-end;align-items:center;gap:16px}#budget-main .bd-chart-area{border-left:0;border-top:1px solid var(--line);padding:14px 0 0;grid-template-columns:145px minmax(0,1fr)}#budget-main .bd-donut{width:145px}}
+@media(max-width:820px){#budget-main{padding:18px 14px 24px}#budget-main .bd-toolbar{align-items:flex-start;flex-wrap:wrap;gap:12px}#budget-main .bv-grid{column-count:1}#budget-main .bd-overview{grid-template-columns:1fr;gap:16px}#budget-main .bd-quick-totals{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}#budget-main .bd-quick-totals>.bd-kicker,#budget-main .bd-main-total,#budget-main .bd-caption{grid-column:1}#budget-main .bd-secondary-totals{grid-column:2;grid-row:1/4;border:0;padding:0;margin:0;justify-content:flex-end;align-items:center;gap:16px}#budget-main .bd-chart-area{border-left:0;border-top:1px solid var(--line);padding:14px 0 0;grid-template-columns:145px minmax(0,1fr)}#budget-main .bd-donut{width:145px}}
 @media(max-width:480px){#budget-main{padding:15px 10px 24px}#budget-main .bd-toolbar h2{font-size:16px}#budget-main .bd-toolbar p{display:none}#budget-main .bd-controls{gap:9px;justify-content:space-between;width:100%}#budget-main .bd-toggle button{font-size:10px;padding:7px 10px}#budget-main .bd-overview{padding:14px;gap:12px}#budget-main .bd-main-total{font-size:27px}#budget-main .bd-secondary-totals{flex-direction:column;align-items:flex-end;justify-content:center;gap:10px;text-align:right}#budget-main .bd-secondary-totals>div{gap:3px}#budget-main .bd-secondary-totals strong{font-size:12px}#budget-main .bd-chart-area{grid-template-columns:105px minmax(0,1fr);gap:12px}#budget-main .bd-donut{width:105px}#budget-main .bd-donut-label strong{font-size:10px}#budget-main .bd-donut-label span{font-size:8px}#budget-main .bd-legend-row{grid-template-columns:6px minmax(0,1fr) auto;gap:6px;font-size:10px;min-height:31px}#budget-main .bd-legend-pct{display:none}#budget-main .bd-legend-row strong{font-size:10px}#budget-main .bd-kicker{font-size:8px}#budget-main .bd-legend-name{font-size:9px}#budget-main .bd-filters{flex-wrap:nowrap;overflow-x:auto;padding:16px 0 12px;scrollbar-width:thin}#budget-main .bd-filters button{flex-shrink:0;white-space:nowrap}#budget-main .bv-panel-title{font-size:11px}#budget-main .bv-row{padding:10px 12px;gap:8px}#budget-main .bv-row-name{font-size:11px}#budget-main .bd-car-inputs{grid-template-columns:1fr}}
 @media(max-width:360px){#budget-main .bd-chart-area{grid-template-columns:1fr}#budget-main .bd-donut{width:115px;justify-self:center}#budget-main .bd-legend-name{font-size:10px}}
 @media print{#budget-main .bd-controls,#budget-main .bd-filters{display:none}#budget-main .bd-overview{break-inside:avoid}#budget-main .bv-panel{break-inside:avoid}}
