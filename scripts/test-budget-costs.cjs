@@ -75,3 +75,37 @@ assert.deepEqual(budgetPanels(root.innerHTML),['Car Hire']);
 assert.deepEqual(budgetRows(root.innerHTML),['Car hire override']);
 assert.match(root.innerHTML,/Entered costs total \u00a30\.00/);
 console.log('Budget visibility checks passed: blank prices and categories, paid and free attractions, and explicitly entered zero costs.');
+
+// Owner controls depend on the booking, even if its price has not been entered.
+const inputContainers=[];
+const rentalPanel={appendChild:fields=>inputContainers.push(fields)};
+root.appendChild=fields=>inputContainers.push(fields);
+root.querySelector=selector=>selector==='#bd-travellers'?{}
+ : root.innerHTML.includes('data-cost-panel="Car Hire"')?rentalPanel:null;
+renderCtx.document.createElement=()=>({querySelectorAll:()=>[]});
+renderCtx.SHARE_VIEW_ACTIVE=false;
+renderCtx.STATE={meta:{},days:[{items:[flight]}]};
+renderCtx.window.renderBudgetView();
+assert.equal(inputContainers.length,0);
+assert.doesNotMatch(root.innerHTML,/along with car hire and fuel/);
+
+renderCtx.STATE.days[0].items.push(rentedCar('Unpriced rental',{total:''}));
+renderCtx.window.renderBudgetView();
+assert.equal(inputContainers.pop().className,'bd-car-inputs bd-car-inputs-standalone');
+assert.deepEqual(budgetPanels(root.innerHTML),['Flights']);
+
+renderCtx.STATE.meta.budget={carHireCost:42,fuelCost:0};
+renderCtx.window.renderBudgetView();
+assert.equal(inputContainers.pop().className,'bd-car-inputs');
+assert.deepEqual(budgetPanels(root.innerHTML),['Flights','Car Hire']);
+
+renderCtx.SHARE_VIEW_ACTIVE=true;
+renderCtx.window.renderBudgetView();
+assert.equal(inputContainers.length,0);
+
+renderCtx.SHARE_VIEW_ACTIVE=false;
+renderCtx.STATE.days[0].items.pop();
+renderCtx.window.renderBudgetView();
+assert.equal(inputContainers.length,0);
+assert.equal(renderCtx.window.BudgetCosts.model(renderCtx.STATE).total,24200);
+console.log('Car hire controls passed: owner and share views, priced and unpriced bookings, and saved costs after booking removal.');
