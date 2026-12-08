@@ -3,6 +3,7 @@
 function pence(raw){const m=String(raw??'').replace(/,/g,'').match(/\d+(?:\.\d+)?/);return m?Math.round(Number(m[0])*100):null}
 function model(state){
  const travellers=Math.max(1,Math.floor(Number(state.meta?.trav)||2)), rows=[], seen=new Set();
+ let hasCarHireBooking=false;
  function add(key,category,name,raw,shared,meta='',ref=''){if(seen.has(key))return;seen.add(key);const amount=pence(raw);rows.push({category,name,amount,shared,meta,ref,party:amount==null?0:amount*(shared?1:travellers)});}
  for(const h of state.meta?.hotels||[]){if(!h?.name)continue;add('hotel:'+JSON.stringify([h.name.trim().toLowerCase(),h.checkin,h.checkout,h.ref]),'Hotels',h.name,h.nightly,true,[h.checkin,h.checkout].filter(Boolean).join(' – '),h.ref);}
  for(const d of state.days||[])for(const it of d.items||[]){if(!it)continue;const b=it.booking||{},mode=it.transport?.mode||it.kicker||'Transport';
@@ -10,6 +11,7 @@ function model(state){
  if(it.type==='move'&&mode==='Car Hire / Road Trip'){
   const hire=it.transport?.hire;
   if(hire){
+   hasCarHireBooking=true;
    const costs=hire.costs||{};
    let raw=costs.total;
    if(raw===undefined||raw===''){
@@ -26,7 +28,7 @@ function model(state){
  const budget=state.meta?.budget||{};
  if(budget.carHireCost!==undefined&&budget.carHireCost!==null&&String(budget.carHireCost)!==''){for(let i=rows.length-1;i>=0;i--)if(rows[i].category==='Car Hire')rows.splice(i,1);add('car-override','Car Hire','Car hire override',budget.carHireCost,true,'Replaces rental booking costs');}
  if(pence(budget.fuelCost)!==null)add('fuel','Car Hire','Fuel',budget.fuelCost,true);
- return {travellers,rows,total:rows.reduce((s,r)=>s+r.party,0)};
+ return {travellers,rows,hasCarHireBooking,total:rows.reduce((s,r)=>s+r.party,0)};
 }
 window.BudgetCosts={model,pence};
 const categories=['Hotels','Flights','Transport','Attractions','Car Hire'];
@@ -61,6 +63,7 @@ function render(){const root=document.getElementById('budget-main');if(!root||ty
  const visibleCategories=categories.filter(category=>pricedRows.some(r=>r.category===category));
  if(filter!=='All costs'&&!visibleCategories.includes(filter))filter='All costs';
  const panels=visibleCategories.filter(category=>filter==='All costs'||filter===category);
+ const sharedCarCosts=m.hasCarHireBooking||visibleCategories.includes('Car Hire');
  const suffix=pp?'per person':'whole party';
  const chartCategories=new Set(visibleCategories.map(category=>category==='Flights'||category==='Transport'?'Flights & transport':category));
  const groups=chartData(sums).filter(group=>chartCategories.has(group.name)),dayCount=(STATE.days||[]).length;
@@ -70,8 +73,8 @@ function render(){const root=document.getElementById('budget-main');if(!root||ty
  <div class="bv-breakdown"><div class="bv-breakdown-title">Itemised costs · ${suffix}</div><div class="bv-grid">${panels.map(c=>{
   const i=categories.indexOf(c),rows=pricedRows.filter(r=>r.category===c);
   return `<section class="bv-panel" data-cost-panel="${c}" style="--accent:${colors[i]}"><div class="bv-panel-head"><span class="bv-panel-title"><span class="bd-section-icon">${categoryIcon(c)}</span>${c}<span class="bv-panel-subcount">${rows.length} entries</span></span><span class="bv-panel-total">${cash(sums[i])}</span></div>${rows.map(r=>`<div class="bv-row"><div class="bv-row-info"><div class="bv-row-name">${esc(r.name)}</div><div class="bv-row-meta">${esc(r.meta)}${r.ref?' · Ref: '+esc(r.ref):''}</div><span class="bd-basis">${r.shared?(c==='Hotels'?'Shared · total stay':'Shared total'):'Per person'}</span><span class="bv-row-sub">Entered: ${cash(r.amount)}${r.shared&&pp?' ÷ '+m.travellers:!r.shared&&!pp?' × '+m.travellers:''}</span></div><div class="bv-row-right"><div class="bv-row-cost">${cash(r.display)}</div><div class="bv-row-sub">${suffix}</div></div></div>`).join('')}</section>`
- }).join('')}</div></div><div class="bv-footer">Hotel amounts cover the entire stay and are shared, along with car hire and fuel. Flights, attractions and other transport are entered per person. Missing prices are excluded. </div>`:''}`;
- if(!readOnly){
+ }).join('')}</div></div><div class="bv-footer">Hotel amounts cover the entire stay and are shared${sharedCarCosts?', along with car hire and fuel':''}. Flights, attractions and other transport are entered per person. Missing prices are excluded. </div>`:''}`;
+ if(!readOnly&&m.hasCarHireBooking){
   const carPanel=root.querySelector('.bv-panel[data-cost-panel="Car Hire"]');
   if(carPanel||!visibleCategories.includes('Car Hire')){
    const fields=document.createElement('div');fields.className=carPanel?'bd-car-inputs':'bd-car-inputs bd-car-inputs-standalone';fields.innerHTML=['carHireCost','fuelCost'].map((key,i)=>'<label class="bd-car-field"><span class="bd-car-field-label">'+(i?'Fuel · shared total':'Rental override · shared total')+'</span><span class="bd-money-input"><span>£</span><input type="number" min="0" step="0.01" data-cost="'+key+'" value="'+esc(STATE.meta?.budget?.[key]??'')+'" placeholder="0.00"></span><span class="bd-car-help">'+(i?'Added once to the shared total.':'Leave blank to use car hire bookings.')+'</span></label>').join('');(carPanel||root).appendChild(fields);fields.querySelectorAll('input').forEach(input=>input.onchange=()=>{if(input.value!==''&&(!Number.isFinite(Number(input.value))||Number(input.value)<0))return;STATE.meta.budget=STATE.meta.budget||{};if(input.value==='')delete STATE.meta.budget[input.dataset.cost];else STATE.meta.budget[input.dataset.cost]=Number(input.value);scheduleSave();render()});
