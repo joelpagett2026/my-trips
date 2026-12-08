@@ -36,3 +36,42 @@ renderCtx.STATE={meta:{},days:[]};renderCtx.window.renderBudgetView();
 assert.ok(root.innerHTML.includes('No costs entered yet'));
 assert.ok(!/NaN|Infinity|undefined/.test(root.innerHTML));
 console.log('Compact budget rendering: chart, empty state, per-person/party item sums and read-only state preservation passed.');
+const rentedCar = (id, costs) => ({
+ type:'move', _id:id, transport:{mode:'Car Hire / Road Trip',hire:{company:id,costs}}
+});
+const budgetRows = html => [...html.matchAll(/class="bv-row-name">([^<]+)/g)].map(match=>match[1]);
+const budgetPanels = html => [...html.matchAll(/data-cost-panel="([^"]+)"/g)].map(match=>match[1]);
+const categoryButtons = html => [...html.matchAll(/data-category="([^"]+)"/g)].map(match=>match[1]);
+const freeAttraction = {type:'attraction',title:'Free attraction',booking:{price:'0.00'}};
+renderCtx.STATE={
+ meta:{hotels:[{name:'Unpriced hotel',nightly:' '},{name:'Zero hotel',nightly:0}],budget:{fuelCost:0}},
+ days:[{items:[
+  {...flight,booking:{price:null}}, {...attraction,title:'Paid attraction'}, freeAttraction,
+  {type:'attraction',title:'Unpriced attraction'},
+  {type:'move',title:'Zero train',booking:{price:'0'}},
+  rentedCar('Unpriced rental',{}), rentedCar('Zero rental',{total:0}),
+  rentedCar('Zero legacy rental',{total:'',insurance:'0.00'})
+ ]}]
+};
+renderCtx.window.renderBudgetView();
+assert.deepEqual(budgetPanels(root.innerHTML),['Hotels','Transport','Attractions','Car Hire']);
+assert.deepEqual(categoryButtons(root.innerHTML),['All costs','Hotels','Transport','Attractions','Car Hire']);
+assert.deepEqual(budgetRows(root.innerHTML),['Zero hotel','Zero train','Paid attraction','Zero rental','Zero legacy rental','Fuel']);
+assert.match(root.innerHTML,/6 priced entries/);
+assert.match(root.innerHTML,/class="bd-main-total">\u00a3250\.00</);
+assert.equal([...root.innerHTML.matchAll(/class="bv-row-cost">\u00a30\.00</g)].length,5);
+assert.doesNotMatch(root.innerHTML,/No price yet|data-cost="/);
+
+renderCtx.STATE={meta:{},days:[{items:[freeAttraction,rentedCar('Unpriced rental',{total:''})]}]};
+renderCtx.window.renderBudgetView();
+assert.deepEqual(budgetPanels(root.innerHTML),[]);
+assert.deepEqual(categoryButtons(root.innerHTML),[]);
+assert.doesNotMatch(root.innerHTML,/Itemised costs|class="bd-legend-row"/);
+assert.match(root.innerHTML,/No costs entered yet/);
+
+renderCtx.STATE.meta.budget={carHireCost:0};
+renderCtx.window.renderBudgetView();
+assert.deepEqual(budgetPanels(root.innerHTML),['Car Hire']);
+assert.deepEqual(budgetRows(root.innerHTML),['Car hire override']);
+assert.match(root.innerHTML,/Entered costs total \u00a30\.00/);
+console.log('Budget visibility checks passed: blank prices and categories, paid and free attractions, and explicitly entered zero costs.');
