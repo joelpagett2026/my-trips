@@ -1444,6 +1444,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:13
 }
 .bk-col--hotel      { --bk-c:#0e7a87; --bk-bg:rgba(14,122,135,0.07);  --bk-badge:rgba(14,122,135,0.15); }
 .bk-col--transport  { --bk-c:var(--transport); --bk-bg:var(--transport-bg); --bk-badge:var(--transport-bg); }
+.bk-col--carhire    { --bk-c:var(--rental); --bk-bg:var(--rental-bg); --bk-badge:var(--rental-bg); }
 .bk-col--attraction { --bk-c:#5A8968; --bk-bg:rgba(90,137,104,0.09);  --bk-badge:rgba(90,137,104,0.18); }
 .bk-col--meal        { --bk-c:#d97b0a; --bk-bg:rgba(217,123,10,0.08); --bk-badge:rgba(217,123,10,0.16); }
 .bk-col-head { font-size:15px; font-weight:800; display:flex; align-items:center; gap:10px; color:var(--bk-c); }
@@ -2357,6 +2358,7 @@ body.share-view .tb-title { cursor: default; }
 #bookings-main .bk-attr-row,#bookings-main .bk-meal-row { min-height:62px;padding:11px 13px; }
 #bookings-main .bk-columns[data-bk-filter="hotel"] .bk-col:not(.bk-col--hotel),
 #bookings-main .bk-columns[data-bk-filter="transport"] .bk-col:not(.bk-col--transport),
+#bookings-main .bk-columns[data-bk-filter="carhire"] .bk-col:not(.bk-col--carhire),
 #bookings-main .bk-columns[data-bk-filter="attraction"] .bk-col:not(.bk-col--attraction),
 #bookings-main .bk-columns[data-bk-filter="dining"] .bk-col:not(.bk-col--meal) { display:none; }
 #bookings-main .bk-columns:not([data-bk-filter="all"]) { grid-template-columns:minmax(0,1fr);max-width:850px; }
@@ -2396,6 +2398,7 @@ body.share-view .tb-title { cursor: default; }
 }
 #bookings-main .bk-dash-tab--all{--pill-color:#555;--pill-tint:rgba(85,85,85,.1)}
 #bookings-main .bk-dash-tab--transport{--pill-color:var(--transport);--pill-tint:var(--transport-bg)}
+#bookings-main .bk-dash-tab--carhire{--pill-color:var(--rental);--pill-tint:var(--rental-bg)}
 #bookings-main .bk-dash-tab--attraction{--pill-color:var(--activity);--pill-tint:var(--activity-bg)}
 #bookings-main .bk-dash-tab--dining{--pill-color:var(--amber);--pill-tint:var(--amber-bg)}
 #bookings-main .bk-dash-tab:hover:not(.active){background:var(--pill-tint);border-color:var(--pill-color);color:var(--pill-color)}
