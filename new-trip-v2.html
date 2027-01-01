@@ -605,6 +605,7 @@
         </div>
       </div>
       <div id="hotel-photo-status" style="font-size:10.5px;color:var(--text3);display:none;"></div>
+      <div><button type="button" class="modal-btn secondary" id="hotel-bookings-toggle" hidden onclick="toggleHotelBookingVisibility()">Hide from Bookings</button></div>
     </div>
     <div class="modal-foot">
       <button class="modal-btn danger" id="hotel-delete-btn" style="display:none" onclick="deleteHotel()">Delete</button>
@@ -4716,6 +4717,9 @@ function openHotelModal(idx) {
   document.getElementById('hf-ref').value      = h ? (h.ref     || '') : '';
   document.getElementById('hf-breakfast').value = h ? (h.breakfast || 'not_included') : 'not_included';
   document.getElementById('hotel-delete-btn').style.display = h ? 'block' : 'none';
+  const visibilityButton = document.getElementById('hotel-bookings-toggle');
+  visibilityButton.hidden = !h || SHARE_VIEW_ACTIVE;
+  visibilityButton.textContent = h?.hiddenFromBookings ? 'Show in Bookings' : 'Hide from Bookings';
   document.getElementById('hotel-photo-status').style.display = 'none';
   document.getElementById('hf-photo-file').value = '';
   document.getElementById('hotel-upload-label-text').textContent = 'Upload photo';
@@ -4739,6 +4743,18 @@ function closeHotelModal() {
   document.getElementById('hotel-modal-overlay').classList.remove('open');
   editHotelIdx = null;
   fetchedPhotoUrl = null;
+}
+
+function toggleHotelBookingVisibility() {
+  if (SHARE_VIEW_ACTIVE || editHotelIdx === null) return;
+  const hotel = STATE.meta.hotels?.[editHotelIdx];
+  if (!hotel) return;
+  takeSnapshot();
+  if (hotel.hiddenFromBookings) delete hotel.hiddenFromBookings;
+  else hotel.hiddenFromBookings = true;
+  scheduleSave();
+  closeHotelModal();
+  render();
 }
 
 function showHotelPhotoPreview(url) {
@@ -4816,6 +4832,7 @@ function saveHotel() {
 
   // Remove any hotel-generated breakfast items from old version of this hotel
   const oldHotel = (editHotelIdx !== null && STATE.meta.hotels) ? STATE.meta.hotels[editHotelIdx] : null;
+  if (oldHotel?.hiddenFromBookings) hotel.hiddenFromBookings = true;
   if (oldHotel) removeHotelBreakfasts(oldHotel);
 
   if (!STATE.meta.hotels) STATE.meta.hotels = [];
@@ -5469,7 +5486,7 @@ function extractBookings(state) {
   const hotels = (state.meta?.hotels || [])
     .map((h, i) => ({ h, i }))
     .filter(({ h }) => {
-      if (!h || typeof h !== 'object') return false;
+      if (!h || typeof h !== 'object' || h.hiddenFromBookings) return false;
       const name = String(h.name || '').trim();
       if (!name) return false; // discard empty/ghost accommodation records
       const ci = parseDate(h.checkin);
