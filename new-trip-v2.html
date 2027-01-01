@@ -5745,7 +5745,7 @@ function renderBookingsView() {
           ${h.price ? `<span class="bk-hotel-price-pill">${fmt(h.price)}</span>` : ''}
         </div>
         <div class="bk-hotel-divider"></div>
-        <div class="bk-hotel-pills">${pills}</div>
+        <div class="bk-hotel-pills">${pills}${SHARE_VIEW_ACTIVE ? '' : `<button type="button" class="bk-hotel-pill" onclick="openHotelModal(${h.hotelIdx})">Edit</button>`}</div>
       </div>
     </div>`;
   };
