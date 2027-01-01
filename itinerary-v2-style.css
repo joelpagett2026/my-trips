@@ -334,8 +334,10 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:13
 
 /* MODAL */
 .modal-overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity 0.18s;}
+.modal-overlay{--modal-accent:var(--teal);accent-color:var(--modal-accent);}
+#delete-trip-overlay{--modal-accent:#c43131;}
 .modal-overlay.open{opacity:1;pointer-events:auto;}
-.modal{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow-lift);width:100%;max-width:600px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;transform:translateY(8px);transition:transform 0.18s;}
+.modal{background:var(--surface);border-radius:var(--r);box-shadow:0 18px 45px color-mix(in srgb,var(--modal-accent) 26%,transparent),0 2px 8px rgba(0,0,0,.09);width:100%;max-width:600px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;transform:translateY(8px);transition:transform 0.18s;}
 .modal-overlay.open .modal{transform:translateY(0);}
 .modal-head{padding:16px 18px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;}
 .modal-title{font-size:14px;font-weight:800;color:var(--text);}
@@ -346,7 +348,11 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:13
 .field-group{display:flex;flex-direction:column;gap:5px;}
 .field-label{font-size:10.5px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em;}
 .field-input,.field-select,.field-textarea{border:1.5px solid var(--line);border-radius:7px;padding:8px 11px;font-family:var(--font);font-size:16px;color:var(--text);background:var(--surface);outline:none;transition:border-color 0.13s;width:100%;}
-.field-input:focus,.field-select:focus,.field-textarea:focus{border-color:var(--teal);}
+.modal-overlay :is(.field-input,.field-select,.field-textarea,.ed-loc-input):focus{
+  border-color:var(--modal-accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--modal-accent) 20%,transparent);
+}
+.modal-overlay :is(button,a):focus-visible{outline:2px solid var(--modal-accent);outline-offset:2px;}
 .field-textarea{resize:vertical;min-height:70px;line-height:1.5;}
 .field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .modal-btn{padding:9px 20px;border-radius:8px;font-family:var(--font);font-size:12.5px;font-weight:700;cursor:pointer;border:none;transition:all 0.13s;}
@@ -357,8 +363,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:13
 #modal-overlay:has(#f-category-row .tt-btn.active[data-cat="attraction"]){--modal-accent:var(--activity);}
 #modal-overlay:has(#f-category-row .tt-btn.active[data-cat="meal"]){--modal-accent:var(--amber);}
 #modal-overlay:has(#f-category-row .tt-btn.active[data-cat="move"]){--modal-accent:var(--transport);}
-#modal-overlay:has(#f-category-row .tt-btn.active[data-cat="carhire"]),
-#hotel-modal-overlay{--modal-accent:var(--carhire);accent-color:var(--carhire);}
+#hotel-modal-overlay{--modal-accent:var(--carhire);}
 #hotel-modal-overlay .field-input:focus,#hotel-modal-overlay .field-select:focus{border-color:var(--carhire);}
 #hotel-modal-overlay .field-input[type=date]{min-width:0;width:100%;color:var(--text);}
 #hotel-modal-overlay .hotel-upload-label{color:var(--carhire);border-color:var(--carhire-dim);background:var(--carhire-xdim);}
@@ -366,7 +371,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:13
 #quick-journey-overlay,#modal-overlay:has(#f-category-row .tt-btn.active[data-cat="carhire"]){--modal-accent:var(--rental);}
 #fields-carhire .field-input:focus,#quick-journey-overlay .field-input:focus{border-color:var(--rental);}
 .modal-btn.secondary{background:none;border:1.5px solid var(--line);color:var(--text2);}
-.modal-btn.secondary:hover{border-color:var(--teal);color:var(--teal);}
+.modal-btn.secondary:hover{border-color:var(--modal-accent);color:var(--modal-accent);}
 .modal-btn.danger{background:none;border:1.5px solid #e53e3e;color:#e53e3e;margin-right:auto;}
 .modal-btn.danger:hover{background:#fee;}
 .modal-btn.secondary.danger-text{color:#e53e3e;}
@@ -398,7 +403,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:13
 .ed-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
 .ed-daynum{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.04em;}
 .ed-loc-input{border:1.5px solid var(--line);border-radius:6px;padding:6px 9px;font-family:var(--font);font-size:14px;font-weight:600;color:var(--text);background:#fff;outline:none;width:100%;transition:border-color 0.13s;}
-.ed-loc-input:focus{border-color:var(--teal);}
+
 .ed-noaccom{display:flex;align-items:flex-start;gap:6px;font-size:10.5px;font-weight:600;color:var(--text2);cursor:pointer;margin-top:2px;line-height:1.4;}
 .ed-noaccom input[type="checkbox"]{flex-shrink:0;margin-top:2px;accent-color:var(--teal);cursor:pointer;}
 .ed-noaccom-hint{font-weight:500;color:var(--text3);}
@@ -455,7 +460,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:13
   font-family: var(--font); font-size: 11px; font-weight: 700;
   color: var(--text2); cursor: pointer; transition: all 0.13s;
 }
-.modal-tab.active { background: var(--surface); color: var(--teal); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.modal-tab.active { background: var(--surface); color: var(--modal-accent); box-shadow: 0 1px 3px color-mix(in srgb,var(--modal-accent) 14%,transparent); }
 .modal-tab:hover:not(.active) { color: var(--text); }
 #modal-body-bulk, #modal-body-single { flex-direction: column; }
 
