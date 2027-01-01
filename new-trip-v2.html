@@ -10,7 +10,7 @@
 <link rel="icon" href="/icons/trips-favicon.ico">
 <link rel="apple-touch-icon" href="/icons/trips-apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/itinerary-v2-style.css?v=348">
+<link rel="stylesheet" href="/itinerary-v2-style.css?v=349">
 <script src="/auth.js?v=1" defer></script>
 <script src="/db.js?v=1" defer></script>
 </head>
@@ -564,12 +564,12 @@
       </div>
       <div class="field-row">
         <div class="field-group">
-          <label class="field-label">Check in</label>
-          <input class="field-input" id="hf-checkin" type="text" placeholder="dd/mm/yyyy">
+          <label class="field-label" for="hf-checkin">Check in</label>
+          <input class="field-input" id="hf-checkin" type="date">
         </div>
         <div class="field-group">
-          <label class="field-label">Check out</label>
-          <input class="field-input" id="hf-checkout" type="text" placeholder="dd/mm/yyyy">
+          <label class="field-label" for="hf-checkout">Check out</label>
+          <input class="field-input" id="hf-checkout" type="date">
         </div>
       </div>
       <div class="field-row">
@@ -4703,8 +4703,14 @@ function openHotelModal(idx) {
 
   document.getElementById('hotel-modal-title').textContent = h ? 'Edit accommodation' : 'Add accommodation';
   document.getElementById('hf-name').value     = h ? (h.name    || '') : '';
-  document.getElementById('hf-checkin').value  = h ? (h.checkin || '') : '';
-  document.getElementById('hf-checkout').value = h ? (h.checkout|| '') : '';
+  const checkInDate = ddmmyyyyToDate(STATE.days?.[activeDay]?.date) || new Date();
+  const checkOutDate = new Date(checkInDate);
+  checkOutDate.setDate(checkOutDate.getDate() + 1);
+  const dateInputValue = date => [
+    date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')
+  ].join('-');
+  document.getElementById('hf-checkin').value  = h ? ddmmyyyyToInput(h.checkin) : dateInputValue(checkInDate);
+  document.getElementById('hf-checkout').value = h ? ddmmyyyyToInput(h.checkout) : dateInputValue(checkOutDate);
   document.getElementById('hf-nightly').value  = h ? (h.nightly || '') : '';
   document.getElementById('hf-ref').value      = h ? (h.ref     || '') : '';
   document.getElementById('hf-breakfast').value = h ? (h.breakfast || 'not_included') : 'not_included';
@@ -4788,8 +4794,8 @@ async function onHotelPhotoSelected(input) {
 
 function saveHotel() {
   const name    = document.getElementById('hf-name').value.trim();
-  const checkin = document.getElementById('hf-checkin').value.trim();
-  const checkout= document.getElementById('hf-checkout').value.trim();
+  const checkin = inputToDdmmyyyy(document.getElementById('hf-checkin').value);
+  const checkout= inputToDdmmyyyy(document.getElementById('hf-checkout').value);
   const nightly = document.getElementById('hf-nightly').value.trim();
   const ref     = document.getElementById('hf-ref').value.trim();
   if (!name) { document.getElementById('hf-name').focus(); return; }
