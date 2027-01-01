@@ -1411,14 +1411,12 @@ function renderCarHireDrawerHtml(tr, modeIcon) {
   if (hire) {
     const escapeValue = value => String(value ?? '').replace(/[&<>]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[char]);
     const pickup = hire.pickup || {}, dropoff = hire.dropoff || {};
-    const location = pickup.loc?.trim();
-    const sharedLocation = location && location.toLowerCase() === dropoff.loc?.trim().toLowerCase();
     const stop = (label, details) => {
       const when = [details.date, details.time].filter(Boolean).map(escapeValue).join(' · ');
       if (!details.loc && !when) return '';
       return `<div style="min-width:0;padding:12px;border-radius:10px;background:var(--rental-bg);overflow-wrap:anywhere">
         <div class="tr-bk-row-key" style="white-space:nowrap">${label}</div>
-        ${!sharedLocation && details.loc ? `<strong style="display:block;margin-top:4px">${escapeValue(details.loc)}</strong>` : ''}
+        ${details.loc ? `<strong style="display:block;margin-top:4px">${escapeValue(details.loc)}</strong>` : ''}
         ${when ? `<div style="margin-top:4px;font-size:13px">${when}</div>` : ''}
       </div>`;
     };
@@ -1428,7 +1426,6 @@ function renderCarHireDrawerHtml(tr, modeIcon) {
     const rows = row('Vehicle', hire.vehicle) + row('Reference', hire.ref)
       + row('Total cost', totalCost !== '' && totalCost != null ? '£' + totalCost : '') + row('Notes', hire.notes);
     if (stops || rows) hireHtml = `<div class="ab-section tr-bk-card">
-      ${sharedLocation ? `<div style="margin-bottom:10px;overflow-wrap:anywhere"><div class="tr-bk-row-key">Pick-up and drop-off location</div><strong>${escapeValue(location)}</strong></div>` : ''}
       ${stops ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;margin-bottom:8px">${stops}</div>` : ''}
       ${rows ? `<div class="tr-bk-rows">${rows}</div>` : ''}
     </div>`;
