@@ -708,6 +708,9 @@
         </div>
       </div>
 
+      <label class="field-group" style="flex-direction:row;align-items:center;gap:8px">
+        <input type="checkbox" id="ts-planning-complete"> Mark trip planning complete
+      </label>
       <div class="field-group" style="border-top:1px solid var(--line);padding-top:13px;">
         <label class="field-label">Days</label>
         <div style="font-size:10.5px;color:var(--text3);margin-bottom:8px;">Rename, reorder, add or delete the days in this trip.</div>
@@ -2823,13 +2826,14 @@ function renderSidebarReadiness() {
 
   const total = 2 + nights + mealTotal + middleDays;
   const done  = (outboundOk?1:0) + (returnOk?1:0) + hotelDone + mealDone + activityDone;
-  const pct   = total ? Math.round((done/total)*100) : 100;
+  const planningComplete = STATE.meta?.planningComplete === true;
+  const pct = planningComplete || !total ? 100 : Math.round((done/total)*100);
   const label = pct>=100?'All set!':pct>=80?'Almost there!':'In progress';
 
-  const flightsOk     = outboundOk && returnOk;
-  const hotelsOk      = hotelDone === nights;
+  const flightsOk     = planningComplete || (outboundOk && returnOk);
+  const hotelsOk      = planningComplete || (hotelDone === nights);
   const restaurantsOk = mealDone === mealTotal;
-  const activitiesOk  = activityDone === middleDays;
+  const activitiesOk  = planningComplete || (activityDone === middleDays);
   const catRow = (ok, label) =>
     `<div class="sb-rc-row ${ok?'ok':''}">${ok?ICO.check:ICO.circle}<span>${label}</span></div>`;
 
@@ -4952,6 +4956,7 @@ function openTripSettings() {
   document.getElementById('ts-ret').value  = m.ret  || ret  || '';
   document.getElementById('ts-trav').value = m.trav || trav || '2';
   setTsStatus(m.status || status || 'upcoming');
+  document.getElementById('ts-planning-complete').checked = m.planningComplete === true;
   const existingPhoto = m.coverPhoto || m._coverPhoto || '';
   if (existingPhoto) {
     document.getElementById('ts-photo-img').src = existingPhoto;
@@ -5017,6 +5022,8 @@ async function saveTripSettings() {
   m.dep  = newDep;
   m.ret  = newRet;
   m.trav = newTrav;
+  if (document.getElementById('ts-planning-complete').checked) m.planningComplete = true;
+  else delete m.planningComplete;
   if (_tsSelectedStatus) m.status = _tsSelectedStatus;
 
   if (_tsPendingPhoto !== undefined) {
