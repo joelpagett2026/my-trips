@@ -1137,7 +1137,7 @@ function renderRoadTripPanel(dayIdx) {
       ['Depart', rt.depart],
       ['Distance', rt.distanceMiles ? rt.distanceMiles.toFixed(0) + ' miles' : ''],
       ['Driving time', rt.durationMin ? fmtHoursMins(rt.durationMin) : ''],
-      ['Est. arrival', arrival]
+      [rt.arrive && rt.arrive !== rt.estArrival ? 'Arrive' : 'Est. arrival', arrival]
     ].filter(([, value]) => value);
     return `<div class="rt-panel-leg" style="display:flex;align-items:center;gap:12px;justify-content:space-between">
       <div style="min-width:0;overflow-wrap:anywhere">
