@@ -358,7 +358,11 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:13
 #modal-overlay:has(#f-category-row .tt-btn.active[data-cat="meal"]){--modal-accent:var(--amber);}
 #modal-overlay:has(#f-category-row .tt-btn.active[data-cat="move"]){--modal-accent:var(--transport);}
 #modal-overlay:has(#f-category-row .tt-btn.active[data-cat="carhire"]),
-#hotel-modal-overlay{--modal-accent:var(--carhire);}
+#hotel-modal-overlay{--modal-accent:var(--carhire);accent-color:var(--carhire);}
+#hotel-modal-overlay .field-input:focus,#hotel-modal-overlay .field-select:focus{border-color:var(--carhire);}
+#hotel-modal-overlay .field-input[type=date]{min-width:0;width:100%;color:var(--text);}
+#hotel-modal-overlay .hotel-upload-label{color:var(--carhire);border-color:var(--carhire-dim);background:var(--carhire-xdim);}
+#hotel-modal-overlay .hotel-upload-label:hover{border-color:var(--carhire);background:var(--carhire-bg);}
 #quick-journey-overlay,#modal-overlay:has(#f-category-row .tt-btn.active[data-cat="carhire"]){--modal-accent:var(--rental);}
 #fields-carhire .field-input:focus,#quick-journey-overlay .field-input:focus{border-color:var(--rental);}
 .modal-btn.secondary{background:none;border:1.5px solid var(--line);color:var(--text2);}
