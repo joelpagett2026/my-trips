@@ -1132,20 +1132,19 @@ function renderRoadTripPanel(dayIdx) {
     const stopsHtml = (rt.stops||[]).length
       ? `<div class="rt-panel-stops">${rt.stops.map(s => `<span class="rt-panel-stop">${s.name}</span>`).join('<span class="rt-panel-stop-sep">→</span>')}</div>`
       : '';
-    const arrival = rt.arrive || rt.estArrival;
     const details = [
-      ['Depart', rt.depart],
       ['Distance', rt.distanceMiles ? rt.distanceMiles.toFixed(0) + ' miles' : ''],
-      ['Driving time', rt.durationMin ? fmtHoursMins(rt.durationMin) : ''],
-      [rt.arrive && rt.arrive !== rt.estArrival ? 'Arrive' : 'Est. arrival', arrival]
+      ['Driving time', rt.durationMin ? fmtHoursMins(rt.durationMin) : '']
     ].filter(([, value]) => value);
-    return `<div class="rt-panel-leg" style="display:flex;align-items:center;gap:12px;justify-content:space-between">
-      <div style="min-width:0;overflow-wrap:anywhere">
+    return `<div class="rt-panel-leg" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px">
+      <div style="flex:1 1 230px;min-width:0;overflow-wrap:anywhere">
       <div class="rt-panel-leg-route">${rt.from} <span class="rt-panel-arrow">→</span> ${rt.to}</div>
-      ${details.length ? `<dl class="rt-panel-leg-meta" style="display:flex;flex-wrap:wrap;gap:8px 18px;margin:7px 0 0">${details.map(([label, value]) => `<div style="background:var(--rental-bg);padding:5px 9px;border-radius:7px"><dt style="font-size:10px;font-weight:700;color:var(--rental)">${label}</dt><dd style="margin:2px 0 0;font-weight:700;color:var(--text)">${value}</dd></div>`).join('')}</dl>` : ''}
       ${stopsHtml}
       </div>
-      ${SHARE_VIEW_ACTIVE ? '' : `<button type="button" class="rt-panel-journey-btn" style="flex:none;width:36px;height:36px;padding:0;display:grid;place-items:center;border-color:transparent" data-delete-journey="${legIdx}" aria-label="Delete this journey" title="Delete journey"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></button>`}
+      <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-left:auto;max-width:100%">
+      ${details.length ? `<dl class="rt-panel-leg-meta" style="display:flex;flex-wrap:wrap;gap:6px;margin:0">${details.map(([label, value]) => `<div style="white-space:nowrap;background:var(--rental-bg);padding:5px 9px;border-radius:7px"><dt style="font-size:10px;font-weight:700;color:var(--rental)">${label}</dt><dd style="margin:2px 0 0;font-weight:700;color:var(--text)">${value}</dd></div>`).join('')}</dl>` : ''}
+        ${SHARE_VIEW_ACTIVE ? '' : `<button type="button" class="rt-panel-journey-btn" style="flex:none;width:36px;height:36px;padding:0;display:grid;place-items:center;border-color:transparent" data-delete-journey="${legIdx}" aria-label="Delete this journey" title="Delete journey"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></button>`}
+      </div>
     </div>`;
   }).join('');
 
