@@ -66,6 +66,16 @@
 .pin-btn-p.del{background:transparent;box-shadow:none;}
 .pin-step{font-size:13px;font-weight:600;color:#666666;opacity:0.5;text-align:center;margin-bottom:4px;}
 .pin-error-p{text-align:center;font-size:12px;font-weight:600;color:#ff3b30;min-height:18px;margin-top:4px;}
+.homepage-sections-copy{margin:0;padding:13px 18px;font-size:13px;color:#555;line-height:1.5;}
+.homepage-setting{gap:12px;cursor:pointer;}
+.homepage-setting:last-of-type{border-bottom:0;}
+.homepage-setting input{appearance:none;width:42px;height:24px;flex:none;margin:0;border:1px solid #697679;border-radius:20px;background:#697679;cursor:pointer;}
+.homepage-setting input::before{content:"";display:block;width:16px;height:16px;margin:3px;border-radius:50%;background:#fff;}
+.homepage-setting input:checked{background:#0e7a87;border-color:#0e7a87;}
+.homepage-setting input:checked::before{transform:translateX(18px);}
+.homepage-setting input:focus-visible{outline:2px solid #0e7a87;outline-offset:3px;}
+@media (forced-colors:active){.homepage-setting input{appearance:auto;}}
+@media (max-width:720px){.settings-layout{grid-template-columns:minmax(0,1fr);}.settings-left,.settings-right{min-height:0;}.settings-right{border-left:0;}}
 </style>
 </head>
 <body>
@@ -81,6 +91,39 @@
 </div>
 <div class="settings-layout">
 <div class="settings-left"><div class="settings-wrap">
+  <h2 class="settings-group-label" id="homepage-sections-title">Homepage sections</h2>
+  <section class="settings-section" aria-labelledby="homepage-sections-title">
+    <p class="homepage-sections-copy">Choose which cards and quick links appear on this browser’s homepage.</p>
+    <label class="settings-row homepage-setting">
+      <span class="settings-row-label">Holiday Planner</span>
+      <input type="checkbox" role="switch" data-homepage-toggle="trips" checked disabled>
+    </label>
+    <label class="settings-row homepage-setting">
+      <span class="settings-row-label">Holiday Allowance</span>
+      <input type="checkbox" role="switch" data-homepage-toggle="holidays" checked disabled>
+    </label>
+    <label class="settings-row homepage-setting">
+      <span class="settings-row-label">Concert Log</span>
+      <input type="checkbox" role="switch" data-homepage-toggle="concerts" checked disabled>
+    </label>
+    <label class="settings-row homepage-setting">
+      <span class="settings-row-label">Stage Shows &amp; Musicals</span>
+      <input type="checkbox" role="switch" data-homepage-toggle="shows" checked disabled>
+    </label>
+    <label class="settings-row homepage-setting">
+      <span class="settings-row-label">Theme Park Tracker</span>
+      <input type="checkbox" role="switch" data-homepage-toggle="parks" checked disabled>
+    </label>
+    <label class="settings-row homepage-setting">
+      <span class="settings-row-label">Fitness Tracker</span>
+      <input type="checkbox" role="switch" data-homepage-toggle="fitness" checked disabled>
+    </label>
+    <label class="settings-row homepage-setting">
+      <span class="settings-row-label">Christmas Present Tracker</span>
+      <input type="checkbox" role="switch" data-homepage-toggle="christmas" disabled>
+    </label>
+    <p class="homepage-sections-copy" id="homepage-sections-status" role="status" hidden></p>
+  </section>
   <div class="settings-group-label">Backup</div>
   <div class="settings-section"><div class="settings-row">
     <div class="settings-row-icon green"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34c759" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
