@@ -1127,15 +1127,18 @@ function renderRoadTripPanel(dayIdx) {
     parts.push(`${legs.length} journey${legs.length === 1 ? '' : 's'}`);
     statLine = parts.join(' <span class="rt-panel-badge-stat-sep">|</span> ');
   }
-  const legsHtml = legs.map(it => {
+  const legsHtml = legs.map((it, legIdx) => {
     const rt = it.transport.roadTrip;
     const stopsHtml = (rt.stops||[]).length
       ? `<div class="rt-panel-stops">${rt.stops.map(s => `<span class="rt-panel-stop">${s.name}</span>`).join('<span class="rt-panel-stop-sep">→</span>')}</div>`
       : '';
-    return `<div class="rt-panel-leg">
+    return `<div class="rt-panel-leg" style="display:flex;align-items:center;gap:12px;justify-content:space-between">
+      <div style="min-width:0;overflow-wrap:anywhere">
       <div class="rt-panel-leg-route">${rt.from} <span class="rt-panel-arrow">→</span> ${rt.to}</div>
       <div class="rt-panel-leg-meta">${rt.depart?rt.depart+' depart · ':''}${rt.distanceMiles?rt.distanceMiles.toFixed(0)+' miles · ':''}${rt.durationMin?fmtHoursMins(rt.durationMin)+' driving':''}${rt.estArrival?' · est. arrival '+rt.estArrival:''}</div>
       ${stopsHtml}
+      </div>
+      ${SHARE_VIEW_ACTIVE ? '' : `<button type="button" class="rt-panel-journey-btn" style="flex-shrink:0" data-delete-journey="${legIdx}" aria-label="Delete this journey">Delete</button>`}
     </div>`;
   }).join('');
 
@@ -1261,6 +1264,36 @@ function renderRoadTripPanel(dayIdx) {
     editWrap.style.display = 'none';
   }
   wrap.querySelector('.rt-panel-journey-btn').addEventListener('click', () => openQuickJourneyModal());
+  wrap.querySelectorAll('[data-delete-journey]').forEach(button => {
+    const journey = legs[Number(button.dataset.deleteJourney)];
+    button.addEventListener('click', async () => {
+      const itemIdx = STATE.days[dayIdx]?.items?.indexOf(journey) ?? -1;
+      if (SHARE_VIEW_ACTIVE || itemIdx < 0) return;
+      button.disabled = true;
+      try {
+        if (!journey.transport.hire) {
+          await removeItineraryItem(dayIdx, itemIdx, { confirmMessage: 'Delete this journey?', label: 'journey' });
+          return;
+        }
+        // Older bookings can store a journey and the rental on the same item.
+        if (!confirm('Delete this journey?')) return;
+        if (saveTimer) {
+          clearTimeout(saveTimer);
+          saveTimer = null;
+          await saveData();
+        }
+        const updated = { ...journey, transport: { ...journey.transport, roadTrip: null } };
+        const result = await dbUpsertItineraryItem(RECORD_ID, dayIdx, itemIdx, updated, journey);
+        Object.assign(STATE, result.data);
+        render();
+      } catch (error) {
+        console.error('Journey deletion failed:', error);
+        alert('Could not delete this journey. Please try again.');
+      } finally {
+        button.disabled = false;
+      }
+    });
+  });
   if (hasDetails) {
     const toggle = () => { _rtPanelExpanded[dayIdx] = !_rtPanelExpanded[dayIdx]; renderTimeline(); };
     wrap.querySelector('.rt-panel-chevron').addEventListener('click', toggle);
