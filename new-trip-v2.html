@@ -5505,11 +5505,11 @@ function extractBookings(state) {
       if (isCarHire) {
         const hire = it.transport.hire;
         if (!hire) continue;
-        const price = parsePr(totalCarHireCost(hire.costs));
+        const price = parsePr(String(totalCarHireCost(hire.costs) ?? ''));
         carhire.push({
           name: hire.company || 'Car Hire', cat:'carhire',
           status: hire.ref ? 'confirmed' : 'pending', ref: hire.ref||'',
-          price: price || null, date: hire.pickup?.date || d.date,
+          price, date: hire.pickup?.date || d.date,
           dayIdx: state.days.indexOf(d), itemIdx: d.items.indexOf(it),
           pickupLoc: hire.pickup?.loc, pickupDate: hire.pickup?.date, pickupTime: hire.pickup?.time,
           dropoffLoc: hire.dropoff?.loc, dropoffDate: hire.dropoff?.date, dropoffTime: hire.dropoff?.time,
@@ -5639,13 +5639,16 @@ function renderBookingsView() {
 
   // Non-flight bookings use a compact overview; every row keeps its drawer link.
   const tRow = (t, isCarhire) => {
-    const title = isCarhire
-      ? [t.pickupLoc, t.dropoffLoc].filter(Boolean).join(' → ') || t.name
+    const title = isCarhire ? String(t.name).replace(/[&<>]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[char])
       : [t.from, t.to].filter(Boolean).join(' → ') || t.name;
-    const dateStr = fmtDdMmmYyyy(isCarhire ? t.pickupDate : t.date) || (isCarhire ? t.pickupDate : t.date) || '';
-    const timeStr = isCarhire ? (t.pickupTime || '') :
-      (t.depart && t.arrive ? `${t.depart}–${t.arrive}` : (t.depart||t.arrive||''));
-    const when = [dateStr, timeStr].filter(Boolean).join(' · ');
+    const pickup = isCarhire ? ddmmyyyyToDate(t.pickupDate) : null;
+    const dropoff = isCarhire ? ddmmyyyyToDate(t.dropoffDate) : null;
+    const days = pickup && dropoff && dropoff >= pickup ? Math.round((dropoff - pickup) / 86400000) : null;
+    const cost = Number.isFinite(t.price) ? t.price.toLocaleString('en-GB', {style:'currency',currency:'GBP'}) : '';
+    const dateStr = fmtDdMmmYyyy(t.date) || t.date || '';
+    const timeStr = t.depart && t.arrive ? `${t.depart}–${t.arrive}` : (t.depart || t.arrive || '');
+    const when = (isCarhire ? [cost, days == null ? '' : `${days} day${days === 1 ? '' : 's'}`]
+      : [dateStr, timeStr]).filter(Boolean).join(' · ');
     const mode = isCarhire ? 'Car Hire' : (t.kicker || 'Transport');
     const ico = isCarhire ? ICO.car : (TRANSPORT_ICONS[t.kicker] || ICO.bus);
     return `<div class="bk-other-row${isCarhire ? ' bk-other-row--carhire' : ''}" role="button" tabindex="0" onclick="openDrawerItem(${t.dayIdx||0},${t.itemIdx});" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
