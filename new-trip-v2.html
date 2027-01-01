@@ -10,7 +10,7 @@
 <link rel="icon" href="/icons/trips-favicon.ico">
 <link rel="apple-touch-icon" href="/icons/trips-apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/itinerary-v2-style.css?v=350">
+<link rel="stylesheet" href="/itinerary-v2-style.css?v=351">
 <script src="/auth.js?v=1" defer></script>
 <script src="/db.js?v=1" defer></script>
 </head>
@@ -5562,13 +5562,15 @@ function extractBookings(state) {
       }
 
       const isConfirmed = st==='confirmed'||st==='booked'||hasRef||hasUrl||(hasTix&&hasPrice);
-      if (!isConfirmed) continue;
-
       if (it.type==='move') {
-        const k = it.kicker||(it.transport?.mode)||'';
         const tr = it.transport||{};
+        const k = tr.mode || it.kicker || '';
         const obj = {...base, kicker:k, from:tr.from, to:tr.to, depart:tr.depart, arrive:tr.arrive };
-        k==='Flight' ? flights.push(obj) : transport.push(obj);
+        if (k === 'Flight') {
+          flights.push({...obj, status: st === 'booked' || st === 'confirmed' ? st : !st && isConfirmed ? 'confirmed' : 'planned'});
+        } else if (isConfirmed) {
+          transport.push(obj);
+        }
       }
     }
   }
@@ -5632,11 +5634,8 @@ function renderBookingsView() {
   // enough (an item can carry an estimated cost without actually being
   // booked), and "pay on use" items (a bus/taxi you pay for on the day,
   // logged just as a placeholder) aren't real bookings either. Applied
-  // uniformly across Flights, Other Transport, and Car Hire.
-  const isBookedTransport = t => t.status === 'booked' || t.status === 'confirmed';
-  const bookedFlights = flights.filter(isBookedTransport);
-  const bookedTransport = transport.filter(isBookedTransport);
-  const bookedCarhire = carhire.filter(isBookedTransport);
+  // to other transport. Flights are also useful here while still planned.
+  const bookedTransport = transport.filter(t => t.status === 'booked' || t.status === 'confirmed');
 
   // Shared calendar icon used by transport, hotel, attraction and meal rows.
   const bkCalIco = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>';
@@ -5675,6 +5674,7 @@ function renderBookingsView() {
       <div class="bk-flight-ico">${ICO.plane}</div>
       <div class="bk-flight-main">
         <div class="bk-flight-title">${title}</div>
+        ${f.status === 'planned' ? '<span class="bk-flight-label">Planned</span>' : ''}
         ${details.length ? `<div class="bk-flight-details">${details.map(d => `<div class="bk-flight-detail"><div class="bk-flight-label">${d.label}</div><div class="bk-flight-value">${d.value}</div></div>`).join('')}</div>` : ''}
       </div>
       <div class="bk-flight-side">
@@ -5683,8 +5683,8 @@ function renderBookingsView() {
     </div>`;
   };
 
-  const otherTransportRows = bookedTransport.map(t => tRow(t, false)).join('')
-    + bookedCarhire.map(t => tRow(t, true)).join('');
+  const otherTransportRows = bookedTransport.map(t => tRow(t, false)).join('');
+  const carHireRows = carhire.map(t => tRow(t, true)).join('');
   const transportGroupBlocks = otherTransportRows
     ? `<div class="bk-col-subhead">Other</div><div class="bk-attraction-list bk-other-list">${otherTransportRows}</div>`
     : '';
@@ -5779,14 +5779,15 @@ function renderBookingsView() {
   }).join('');
   const mealsTotal = dining.reduce((s,m) => s + (m.price||0), 0);
 
-  const selectedBookingsFilter = ['all','hotel','transport','attraction','dining'].includes(bookingsFilter) ? bookingsFilter : 'all';
   const bookingTabs = [
     {key:'all',label:'All bookings',icon:'<span class="bk-tab-all-icon" aria-hidden="true"></span>'},
     {key:'hotel',label:'Hotels',icon:catIcons.hotel},
     {key:'transport',label:'Transport',icon:catIcons.transport},
+    ...(carHireRows ? [{key:'carhire',label:'Car Hire',icon:ICO.car}] : []),
     {key:'attraction',label:'Attractions',icon:catIcons.attraction},
     {key:'dining',label:'Meals',icon:catIcons.dining}
   ];
+  const selectedBookingsFilter = bookingTabs.some(tab => tab.key === bookingsFilter) ? bookingsFilter : 'all';
   const bookingTabHtml = bookingTabs.map(t => `<button type="button" class="bk-dash-tab bk-dash-tab--${t.key} ${selectedBookingsFilter===t.key?'active':''}" aria-pressed="${selectedBookingsFilter===t.key}" onclick="setBookingsFilter('${t.key}')"><span class="bk-dash-tab-ico">${t.icon}</span><span>${t.label}</span></button>`).join('');
 
   el.innerHTML = `
@@ -5805,15 +5806,23 @@ function renderBookingsView() {
           <div class="bk-col-head-ico">${catIcons.transport}</div>
           <span>Transport</span>
         </div>
-        ${bookedFlights.length ? `
+        ${flights.length ? `
           <div class="bk-col-subhead">Flights</div>
-          <div class="bk-attraction-list">${bookedFlights.map(f => flightRow(f)).join('')}</div>
+          <div class="bk-attraction-list">${flights.map(f => flightRow(f)).join('')}</div>
         ` : ''}
         ${transportGroupBlocks ? `
           ${transportGroupBlocks}
         ` : ''}
-        ${!bookedFlights.length && !transportGroupBlocks ? '<div class="bk-col-empty">No transport booked yet.</div>' : ''}
+        ${!flights.length && !transportGroupBlocks ? '<div class="bk-col-empty">No transport booked yet.</div>' : ''}
       </div>
+      ${carHireRows ? `
+      <div class="bk-col bk-col--carhire">
+        <div class="bk-col-head">
+          <div class="bk-col-head-ico">${ICO.car}</div>
+          <span>Car Hire</span>
+        </div>
+        <div class="bk-attraction-list bk-other-list">${carHireRows}</div>
+      </div>` : ''}
       <div class="bk-col bk-col--attraction">        <div class="bk-col-head">
           <div class="bk-col-head-ico">${catIcons.attraction}</div>
           <span>Attractions</span>
