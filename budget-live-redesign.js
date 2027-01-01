@@ -46,7 +46,7 @@ function model(state){
 }
 window.BudgetCosts={model,pence};
 const categories=['Hotels','Flights','Transport','Attractions','Car Hire'];
-const colors=['#3d7c8b','#526b82','#526b82','#648a69','#526b82'];
+const colors=['#3d7c8b','#526b82','#526b82','#648a69','#286159'];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cash=p=>'£'+(p/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
 function categoryIcon(category){
@@ -173,12 +173,13 @@ const style=document.createElement('style');style.textContent=`
 #budget-main .bv-row-right{text-align:right;min-width:70px}
 #budget-main .bv-row-cost{font-size:12px;font-weight:800;color:#344b55;white-space:nowrap}
 #budget-main .bd-car-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:13px 14px;border-top:1px solid var(--line)}
-#budget-main .bd-car-inputs-standalone{--accent:#526b82;margin-top:15px;background:#fff;border:1px solid #e1e6e8;border-radius:13px}
+#budget-main .bd-car-inputs-standalone{--accent:#286159;margin-top:15px;background:#fff;border:1px solid #e1e6e8;border-radius:13px}
 #budget-main .bd-car-settings{grid-column:1/-1;min-width:0}
 #budget-main .bd-car-settings summary{display:grid;place-items:center;margin-left:auto;width:36px;height:36px;list-style:none;cursor:pointer;border:1px solid #dce3e6;border-radius:8px;color:var(--accent);font-size:20px;line-height:1}
 #budget-main .bd-car-settings summary::-webkit-details-marker{display:none}
 #budget-main .bd-car-settings label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:11px;color:#6d818c;font-weight:700}
 #budget-main .bd-car-settings input{width:64px;min-height:36px;padding:6px 8px;border:1px solid #dce3e6;border-radius:8px;color:#344b55;font:inherit}
+#budget-main [data-cost-panel="Car Hire"] .bd-section-icon,#budget-main [data-cost-panel="Car Hire"] .bv-panel-total{background:#e6f1ed}
 #budget-main .bd-car-field{min-width:0}
 #budget-main .bd-car-field-label{display:block;font-size:9px;color:#6d818c;margin-bottom:6px;font-weight:700}
 #budget-main .bd-money-input{display:flex;align-items:center;gap:5px;border:1px solid #dce3e6;border-radius:8px;padding-left:10px;color:var(--accent);font-size:12px}
