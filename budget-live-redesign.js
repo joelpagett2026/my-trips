@@ -7,10 +7,10 @@ function model(state){
  const carSharers=validSharers(savedSharers)?savedSharers:validSharers(tripTravellers)?tripTravellers:2;
  const rows=[],seen=new Set();
  let hasCarHireBooking=false;
- function add(key,category,name,raw,split,meta='',ref=''){
+ function add(key,category,name,raw,split,meta='',ref='',avios=0){
   if(seen.has(key))return;
   seen.add(key);
-  rows.push({category,name,amount:pence(raw),split,meta,ref});
+  rows.push({category,name,amount:pence(raw),split,meta,ref,avios});
  }
  for(const h of state.meta?.hotels||[]){if(!h?.name)continue;add('hotel:'+JSON.stringify([h.name.trim().toLowerCase(),h.checkin,h.checkout,h.ref]),'Hotels',h.name,h.nightly,2,[h.checkin,h.checkout].filter(Boolean).join(' – '),h.ref);}
  for(const d of state.days||[])for(const it of d.items||[]){if(!it)continue;const b=it.booking||{},mode=it.transport?.mode||it.kicker||'Transport';
@@ -30,7 +30,9 @@ function model(state){
   continue;
  }
  const category=it.type==='move'?(mode==='Flight'?'Flights':'Transport'):['act','ticket','attraction'].includes(it.type)?'Attractions':null;
- if(category)add(category+':'+key,category,it.title,b.price,1,d.date,b.ref);
+ const points=Number(String(it._avios??'').replace(/[,\s]/g,''));
+ const avios=category==='Flights'&&Number.isSafeInteger(points)&&points>0?points:0;
+ if(category)add(category+':'+key,category,it.title,b.price,1,d.date,b.ref,avios);
  }
  if(budget.carHireCost!==undefined&&budget.carHireCost!==null&&String(budget.carHireCost)!==''){for(let i=rows.length-1;i>=0;i--)if(rows[i].category==='Car Hire')rows.splice(i,1);add('car-override','Car Hire','Car hire override',budget.carHireCost,carSharers,'Replaces rental booking costs');}
  if(pence(budget.fuelCost)!==null)add('fuel','Car Hire','Fuel',budget.fuelCost,carSharers);
@@ -76,11 +78,13 @@ function render(){
  const settingsOpen=root.querySelector('.bd-car-settings')?.open;
  const sums=categories.map(c=>m.rows.filter(r=>r.category===c).reduce((s,r)=>s+r.display,0));
  const pricedRows=m.rows.filter(r=>r.amount!==null&&(r.category!=='Attractions'||r.amount>0));
- const visibleCategories=categories.filter(category=>pricedRows.some(r=>r.category===category));
+ const shownRows=m.rows.filter(r=>r.avios||(r.amount!==null&&(r.category!=='Attractions'||r.amount>0)));
+ const visibleCategories=categories.filter(category=>shownRows.some(r=>r.category===category));
+ const pricedCategories=categories.filter(category=>pricedRows.some(r=>r.category===category));
  if(filter!=='All costs'&&!visibleCategories.includes(filter))filter='All costs';
  const panels=visibleCategories.filter(category=>filter==='All costs'||filter===category);
  const sharedCarCosts=m.hasCarHireBooking||visibleCategories.includes('Car Hire');
- const chartCategories=new Set(visibleCategories.map(category=>category==='Flights'||category==='Transport'?'Flights & transport':category));
+ const chartCategories=new Set(pricedCategories.map(category=>category==='Flights'||category==='Transport'?'Flights & transport':category));
  const groups=chartData(sums).filter(group=>chartCategories.has(group.name)),dayCount=(STATE.days||[]).length;
  root.innerHTML=`<section class="bd-overview" aria-label="Budget overview">
  <div class="bd-quick-totals"><div class="bd-kicker">Per-person budget</div><div class="bd-main-total">${cash(m.total)}</div><div class="bd-caption">${pricedRows.length} priced entries</div>
@@ -90,8 +94,8 @@ function render(){
  <div class="bd-legend-total"><span>Total</span><strong>${cash(m.total)}</strong></div></div></div></section>
  ${panels.length?`<div class="bd-filters" role="group" aria-label="Cost categories">${['All costs',...visibleCategories].map(c=>`<button data-category="${c}" style="--pill-color:${c==='All costs'?'#555':colors[categories.indexOf(c)]}" aria-pressed="${filter===c}"><span class="bd-filter-icon">${categoryIcon(c)}</span>${c}</button>`).join('')}</div>
  <div class="bv-breakdown"><div class="bv-breakdown-title">Itemised costs · per person</div><div class="bv-grid">${panels.map(c=>{
-  const i=categories.indexOf(c),rows=pricedRows.filter(r=>r.category===c);
-  return `<section class="bv-panel" data-cost-panel="${c}" style="--accent:${colors[i]}"><div class="bv-panel-head"><span class="bv-panel-title"><span class="bd-section-icon">${categoryIcon(c)}</span>${c}<span class="bv-panel-subcount">${rows.length} entries</span></span><span class="bv-panel-total">${cash(sums[i])}</span></div>${rows.map(r=>`<div class="bv-row"><div class="bv-row-info"><div class="bv-row-name">${esc(r.name)}</div><div class="bv-row-meta">${esc(r.meta)}${r.ref?' · Ref: '+esc(r.ref):''}</div><span class="bd-basis">${c==='Hotels'?'Shared · total stay':c==='Car Hire'?'Shared total':'Per person'}</span><span class="bv-row-sub">Entered: ${cash(r.amount)}${r.split>1?' ÷ '+r.split:''}</span></div><div class="bv-row-right"><div class="bv-row-cost">${cash(r.display)}</div><div class="bv-row-sub">per person</div></div></div>`).join('')}</section>`
+  const i=categories.indexOf(c),rows=shownRows.filter(r=>r.category===c);
+  return `<section class="bv-panel" data-cost-panel="${c}" style="--accent:${colors[i]}"><div class="bv-panel-head"><span class="bv-panel-title"><span class="bd-section-icon">${categoryIcon(c)}</span>${c}<span class="bv-panel-subcount">${rows.length} entries</span></span><span class="bv-panel-total">${rows.some(r=>r.amount!==null)?cash(sums[i]):'Avios recorded'}</span></div>${c==='Car Hire'?`<div class="bd-car-total"><span>Shared across ${m.carSharers} ${m.carSharers===1?'person':'people'}</span><strong>${cash(rows.reduce((total,r)=>total+r.amount,0))} total</strong></div>`:''}${rows.map(r=>`<div class="bv-row"><div class="bv-row-info"><div class="bv-row-name">${esc(r.name)}</div><div class="bv-row-meta">${esc(r.meta)}${r.ref?' · Ref: '+esc(r.ref):''}</div><span class="bd-basis">${c==='Hotels'?'Shared · total stay':c==='Car Hire'?'Shared total':'Per person'}</span>${r.amount!==null?`<span class="bv-row-sub">Entered: ${cash(r.amount)}${r.split>1?' ÷ '+r.split:''}</span>`:''}</div><div class="bv-row-right">${r.amount!==null?`<div class="bv-row-cost">${cash(r.display)}</div><div class="bv-row-sub">per person</div>`:''}${r.avios?`<div class="bd-avios">${r.avios.toLocaleString('en-GB')} Avios</div>`:''}</div></div>`).join('')}</section>`
  }).join('')}</div></div><div class="bv-footer">Hotel stay costs are split between two people.${sharedCarCosts?' Car hire and fuel are split between '+m.carSharers+' '+(m.carSharers===1?'person':'people')+'.':''} Flights, attractions and other transport are entered per person. Missing prices are excluded. </div>`:''}`;
  if(!readOnly&&m.hasCarHireBooking){
   const carPanel=root.querySelector('.bv-panel[data-cost-panel="Car Hire"]');
@@ -99,12 +103,12 @@ function render(){
    const fields=document.createElement('div');
    fields.className=carPanel?'bd-car-inputs':'bd-car-inputs bd-car-inputs-standalone';
    fields.innerHTML=`<details class="bd-car-settings"${settingsOpen?' open':''}>
-    <summary title="Car hire settings" aria-label="Car hire settings"><span aria-hidden="true">⚙</span></summary>
+    <summary title="Car hire settings" aria-label="Car hire settings"><span>Car hire settings</span><span aria-hidden="true">⚙</span></summary>
     <label>People sharing car hire and fuel <input type="number" min="1" max="100" step="1" data-cost="carSharers" value="${m.carSharers}"></label>
-   </details>`+
+    <div class="bd-car-fields">`+
    [['carHireCost','Rental override · shared total','Leave blank to use car hire bookings.'],['fuelCost','Fuel · shared total','Added once to the shared total.']].map(([key,label,help])=>`
     <label class="bd-car-field"><span class="bd-car-field-label">${label}</span><span class="bd-money-input"><span>£</span>
-    <input type="number" min="0" step="0.01" data-cost="${key}" value="${esc(STATE.meta?.budget?.[key]??'')}" placeholder="0.00"></span><span class="bd-car-help">${help}</span></label>`).join('');
+    <input type="number" min="0" step="0.01" data-cost="${key}" value="${esc(STATE.meta?.budget?.[key]??'')}" placeholder="0.00"></span><span class="bd-car-help">${help}</span></label>`).join('')+'</div></details>';
    (carPanel||root).appendChild(fields);
    fields.querySelectorAll('input').forEach(input=>input.onchange=()=>{
     const key=input.dataset.cost,value=Number(input.value);
@@ -172,14 +176,17 @@ const style=document.createElement('style');style.textContent=`
 #budget-main .bv-row-sub{font-size:9px;color:#8e9da5;line-height:1.4;margin-top:3px}
 #budget-main .bv-row-right{text-align:right;min-width:70px}
 #budget-main .bv-row-cost{font-size:12px;font-weight:800;color:#344b55;white-space:nowrap}
-#budget-main .bd-car-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:13px 14px;border-top:1px solid var(--line)}
+#budget-main .bd-car-inputs{padding:10px 14px;border-top:1px solid var(--line)}
 #budget-main .bd-car-inputs-standalone{--accent:#286159;margin-top:15px;background:#fff;border:1px solid #e1e6e8;border-radius:13px}
 #budget-main .bd-car-settings{grid-column:1/-1;min-width:0}
-#budget-main .bd-car-settings summary{display:grid;place-items:center;margin-left:auto;width:36px;height:36px;list-style:none;cursor:pointer;border:1px solid #dce3e6;border-radius:8px;color:var(--accent);font-size:20px;line-height:1}
+#budget-main .bd-car-settings summary{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:32px;list-style:none;cursor:pointer;color:var(--accent);font-size:11px;font-weight:800}
 #budget-main .bd-car-settings summary::-webkit-details-marker{display:none}
 #budget-main .bd-car-settings label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:11px;color:#6d818c;font-weight:700}
 #budget-main .bd-car-settings input{width:64px;min-height:36px;padding:6px 8px;border:1px solid #dce3e6;border-radius:8px;color:#344b55;font:inherit}
 #budget-main [data-cost-panel="Car Hire"] .bd-section-icon,#budget-main [data-cost-panel="Car Hire"] .bv-panel-total{background:#e6f1ed}
+#budget-main .bd-car-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:9px}
+#budget-main .bd-car-total{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 12px;background:#e6f1ed;color:var(--accent);font-size:11px;padding:9px 14px}
+#budget-main .bd-avios{font-weight:750;font-size:10px;color:var(--accent);margin-top:5px}
 #budget-main .bd-car-field{min-width:0}
 #budget-main .bd-car-field-label{display:block;font-size:9px;color:#6d818c;margin-bottom:6px;font-weight:700}
 #budget-main .bd-money-input{display:flex;align-items:center;gap:5px;border:1px solid #dce3e6;border-radius:8px;padding-left:10px;color:var(--accent);font-size:12px}
@@ -189,7 +196,7 @@ const style=document.createElement('style');style.textContent=`
 #budget-main button:focus-visible,#budget-main input:focus-visible,#budget-main summary:focus-visible{outline:2px solid #3d7c8b;outline-offset:3px}
 @media(max-width:1100px){#budget-main .bd-overview{gap:16px;grid-template-columns:minmax(195px,.75fr) minmax(320px,1.5fr);padding:16px}#budget-main .bd-chart-area{grid-template-columns:140px minmax(0,1fr);gap:12px;padding-left:16px}#budget-main .bd-donut{width:140px}}
 @media(max-width:820px){#budget-main{padding:18px 14px 24px}#budget-main .bv-grid{column-count:1}#budget-main .bd-overview{grid-template-columns:1fr;gap:16px}#budget-main .bd-quick-totals{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}#budget-main .bd-quick-totals>.bd-kicker,#budget-main .bd-main-total,#budget-main .bd-caption{grid-column:1}#budget-main .bd-secondary-totals{grid-column:2;grid-row:1/4;border:0;padding:0;margin:0;justify-content:flex-end;align-items:center;gap:16px}#budget-main .bd-chart-area{border-left:0;border-top:1px solid var(--line);padding:14px 0 0;grid-template-columns:145px minmax(0,1fr)}#budget-main .bd-donut{width:145px}}
-@media(max-width:480px){#budget-main{padding:15px 10px 24px}#budget-main .bd-overview{padding:14px;gap:12px}#budget-main .bd-main-total{font-size:27px}#budget-main .bd-secondary-totals{flex-direction:column;align-items:flex-end;justify-content:center;gap:10px;text-align:right}#budget-main .bd-secondary-totals>div{gap:3px}#budget-main .bd-secondary-totals strong{font-size:12px}#budget-main .bd-chart-area{grid-template-columns:105px minmax(0,1fr);gap:12px}#budget-main .bd-donut{width:105px}#budget-main .bd-donut-label strong{font-size:10px}#budget-main .bd-donut-label span{font-size:8px}#budget-main .bd-legend-row{grid-template-columns:6px minmax(0,1fr) auto;gap:6px;font-size:10px;min-height:31px}#budget-main .bd-legend-pct{display:none}#budget-main .bd-legend-row strong{font-size:10px}#budget-main .bd-kicker{font-size:8px}#budget-main .bd-legend-name{font-size:9px}#budget-main .bd-filters{flex-wrap:nowrap;overflow-x:auto;padding:16px 0 12px;scrollbar-width:thin}#budget-main .bd-filters button{flex-shrink:0;white-space:nowrap}#budget-main .bv-panel-title{font-size:11px}#budget-main .bv-row{padding:10px 12px;gap:8px}#budget-main .bv-row-name{font-size:11px}#budget-main .bd-car-inputs{grid-template-columns:1fr}}
+@media(max-width:480px){#budget-main{padding:15px 10px 24px}#budget-main .bd-overview{padding:14px;gap:12px}#budget-main .bd-main-total{font-size:27px}#budget-main .bd-secondary-totals{flex-direction:column;align-items:flex-end;justify-content:center;gap:10px;text-align:right}#budget-main .bd-secondary-totals>div{gap:3px}#budget-main .bd-secondary-totals strong{font-size:12px}#budget-main .bd-chart-area{grid-template-columns:105px minmax(0,1fr);gap:12px}#budget-main .bd-donut{width:105px}#budget-main .bd-donut-label strong{font-size:10px}#budget-main .bd-donut-label span{font-size:8px}#budget-main .bd-legend-row{grid-template-columns:6px minmax(0,1fr) auto;gap:6px;font-size:10px;min-height:31px}#budget-main .bd-legend-pct{display:none}#budget-main .bd-legend-row strong{font-size:10px}#budget-main .bd-kicker{font-size:8px}#budget-main .bd-legend-name{font-size:9px}#budget-main .bd-filters{flex-wrap:nowrap;overflow-x:auto;padding:16px 0 12px;scrollbar-width:thin}#budget-main .bd-filters button{flex-shrink:0;white-space:nowrap}#budget-main .bv-panel-title{font-size:11px}#budget-main .bv-row{padding:10px 12px;gap:8px}#budget-main .bv-row-name{font-size:11px}#budget-main .bd-car-fields{grid-template-columns:1fr}}
 @media(max-width:360px){#budget-main .bd-chart-area{grid-template-columns:1fr}#budget-main .bd-donut{width:115px;justify-self:center}#budget-main .bd-legend-name{font-size:10px}}
 @media print{#budget-main .bd-car-settings,#budget-main .bd-filters{display:none}#budget-main .bd-overview{break-inside:avoid}#budget-main .bv-panel{break-inside:avoid}}
 `;
