@@ -102,7 +102,6 @@ function render(){
  const pricedCategories=categories.filter(category=>pricedRows.some(r=>r.category===category));
  if(filter!=='All costs'&&!visibleCategories.includes(filter))filter='All costs';
  const panels=visibleCategories.filter(category=>filter==='All costs'||filter===category);
- const sharedCarCosts=m.hasCarHireBooking||visibleCategories.includes('Car Hire');
  const chartCategories=new Set(pricedCategories.map(category=>category==='Flights'||category==='Transport'?'Flights & transport':category));
  const groups=chartData(sums).filter(group=>chartCategories.has(group.name)),dayCount=(STATE.days||[]).length;
  root.innerHTML=`<section class="bd-overview" aria-label="Budget overview">
@@ -124,7 +123,7 @@ function render(){
   const aviosSummary=aviosTotal?aviosTotal.toLocaleString('en-GB')+' Avios':'';
   const summary=[cashSummary,aviosSummary].filter(Boolean).join(' · ');
   return `<section class="bv-panel" data-cost-panel="${c}" style="--accent:${colors[i]}"><div class="bv-panel-head"><span class="bv-panel-title"><span class="bd-section-icon">${categoryIcon(c)}</span>${c}<span class="bv-panel-subcount">${rows.length} entries</span></span><span class="bv-panel-total">${rows.some(r=>r.amount!==null)?cash(sums[i]):'Avios recorded'}</span></div>${summary?`<div class="bd-section-summary"><span>${costBasis}</span><strong>${summary}</strong></div>`:''}${rows.map(r=>`<div class="bv-row"><div class="bv-row-info"><div class="bv-row-name">${esc(r.name)}</div><div class="bv-row-meta">${esc(r.meta)}${r.ref?' · Ref: '+esc(r.ref):''}</div><span class="bd-basis">${c==='Hotels'?'Shared · total stay':c==='Car Hire'?'Shared total':'Per person'}</span>${r.amount!==null?`<span class="bv-row-sub">Entered: ${cash(r.amount)}${r.split>1?' ÷ '+r.split:''}</span>`:''}</div><div class="bv-row-right">${r.amount!==null?`<div class="bv-row-cost">${cash(r.display)}</div><div class="bv-row-sub">per person</div>`:''}${r.avios?`<div class="bd-avios">${r.avios.toLocaleString('en-GB')} Avios</div>`:''}</div></div>`).join('')}</section>`
- }).join('')}</div></div><div class="bv-footer">Hotel totals use the nightly rate and number of nights, split between two people.${sharedCarCosts?' Car hire and fuel are split between '+m.carSharers+' '+(m.carSharers===1?'person':'people')+'.':''} Flights, attractions and other transport are entered per person. Missing prices are excluded. </div>`:''}`;
+ }).join('')}</div></div>`:''}`;
  if(!readOnly&&m.hasCarHireBooking){
   const carPanel=root.querySelector('.bv-panel[data-cost-panel="Car Hire"]');
   if(carPanel||!visibleCategories.includes('Car Hire')){
