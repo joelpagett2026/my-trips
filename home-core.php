@@ -75,13 +75,14 @@ $quickLinksPanel = <<<'HTML'
       <span class="coming-copy"><span class="coming-label">Fitness Tracker</span></span>
       <svg class="mini-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
     </a>
-    <a class="coming-item" href="/christmas/">
+    <a class="coming-item" href="/christmas/" hidden>
       <span class="coming-icon christmas"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8H8.5a2.5 2.5 0 1 1 2.5-2.5L12 8Zm0 0h3.5A2.5 2.5 0 1 0 13 5.5L12 8Z"/></svg></span>
       <span class="coming-copy"><span class="coming-label">Christmas Present Tracker</span></span>
       <svg class="mini-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
     </a>
   </div>
 </section>
+<p class="homepage-empty" hidden>All homepage sections are hidden. <a href="/settings">Choose which sections to show</a></p>
 HTML;
 
 $html = preg_replace(
@@ -171,12 +172,16 @@ $dashboardPolishStyle = <<<'HTML'
     background:linear-gradient(135deg,#6b91bd,#3d5f86 75%)!important;
   }
 
+  .dashboard .coming-item[hidden],.dashboard .dash-card[hidden],.dashboard .quick-links-panel[hidden],.dashboard .main-grid[hidden],.dashboard .homepage-empty[hidden]{display:none!important;}
+  .homepage-empty{background:var(--panel);border-radius:var(--radius);padding:20px;line-height:1.5;}
+  .homepage-empty a{color:var(--teal);font-weight:700;}
+
   /* Compact quick-link navigation: one clean menu on mobile, one row on desktop. */
   .quick-links-panel{padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;}
   .quick-links-panel .section-head{padding:0 0 12px!important;}
   .quick-links-panel .coming-grid{
     display:grid!important;
-    grid-template-columns:repeat(7,minmax(0,1fr))!important;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))!important;
     gap:8px!important;
   }
   .quick-links-panel .coming-item{
@@ -195,11 +200,6 @@ $dashboardPolishStyle = <<<'HTML'
   .quick-links-panel .coming-icon.tracker-icon{background-color:currentColor!important;background-repeat:no-repeat!important;-webkit-mask-repeat:no-repeat!important;mask-repeat:no-repeat!important;-webkit-mask-position:center!important;mask-position:center!important;-webkit-mask-size:26px 26px!important;mask-size:26px 26px!important;}
   .quick-links-panel .coming-label{font-size:11px!important;}
   .quick-links-panel .mini-arrow{width:11px!important;height:11px!important;}
-
-  /* Keep the expanded seven-link row legible on smaller desktop windows. */
-  @media (min-width:801px) and (max-width:1120px) {
-    .quick-links-panel .coming-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;}
-  }
 
   /* Shared Concert-style mobile spacing, without touching each section's colour. */
   @media (max-width:800px), (display-mode:standalone) and (max-width:900px) {
@@ -598,8 +598,11 @@ $logoutScript = <<<'HTML'
 </script>
 HTML;
 
+$homepagePreferencesVersion = @filemtime(__DIR__ . '/homepage-preferences.js') ?: time();
+$homepagePreferences = '<script src="/homepage-preferences.js?v=' . $homepagePreferencesVersion . '" defer></script>';
+
 $headCount = 0;
-$html = str_replace('</head>', $dashboardPolishStyle . "\n" . $logoutStyle . "\n</head>", $html, $headCount);
+$html = str_replace('</head>', $dashboardPolishStyle . "\n" . $logoutStyle . "\n" . $homepagePreferences . "\n</head>", $html, $headCount);
 $bodyOpenCount = 0;
 $html = str_replace('<body>', '<body>' . "\n" . $logoutButton, $html, $bodyOpenCount);
 $bodyCloseCount = 0;

@@ -216,6 +216,7 @@ $coreFiles = [
     'home-summary.php',
     'home-optimized.php',
     'home-optimized.js',
+    'homepage-preferences.js',
     'index.html',
     'trip.php',
     'share.php',

@@ -21,7 +21,9 @@ $settingsVersion = @filemtime(__DIR__ . '/settings-backup.js') ?: time();
 $html = preg_replace('~src="/auth\.js\?v=[^"]+"~', 'src="/auth.js?v=' . $authVersion . '"', $html);
 $html = preg_replace('~src="/db\.js\?v=[^"]+"~', 'src="/db.js?v=' . $dbVersion . '"', $html);
 
-$asset = '<script src="/settings-backup.js?v=' . $settingsVersion . '"></script>';
+$homepagePreferencesVersion = @filemtime(__DIR__ . '/homepage-preferences.js') ?: time();
+$homepagePreferences = '<script src="/homepage-preferences.js?v=' . $homepagePreferencesVersion . '" defer></script>';
+$asset = '<script src="/settings-backup.js?v=' . $settingsVersion . '"></script>' . "\n" . $homepagePreferences;
 $count = 0;
 $html = str_replace('</body>', $asset . "\n</body>", $html, $count);
 if ($count !== 1) {
