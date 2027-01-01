@@ -95,7 +95,16 @@ function render(){
  ${panels.length?`<div class="bd-filters" role="group" aria-label="Cost categories">${['All costs',...visibleCategories].map(c=>`<button data-category="${c}" style="--pill-color:${c==='All costs'?'#555':colors[categories.indexOf(c)]}" aria-pressed="${filter===c}"><span class="bd-filter-icon">${categoryIcon(c)}</span>${c}</button>`).join('')}</div>
  <div class="bv-breakdown"><div class="bv-breakdown-title">Itemised costs · per person</div><div class="bv-grid">${panels.map(c=>{
   const i=categories.indexOf(c),rows=shownRows.filter(r=>r.category===c);
-  return `<section class="bv-panel" data-cost-panel="${c}" style="--accent:${colors[i]}"><div class="bv-panel-head"><span class="bv-panel-title"><span class="bd-section-icon">${categoryIcon(c)}</span>${c}<span class="bv-panel-subcount">${rows.length} entries</span></span><span class="bv-panel-total">${rows.some(r=>r.amount!==null)?cash(sums[i]):'Avios recorded'}</span></div>${c==='Car Hire'?`<div class="bd-car-total"><span>Shared across ${m.carSharers} ${m.carSharers===1?'person':'people'}</span><strong>${cash(rows.reduce((total,r)=>total+r.amount,0))} total</strong></div>`:''}${rows.map(r=>`<div class="bv-row"><div class="bv-row-info"><div class="bv-row-name">${esc(r.name)}</div><div class="bv-row-meta">${esc(r.meta)}${r.ref?' · Ref: '+esc(r.ref):''}</div><span class="bd-basis">${c==='Hotels'?'Shared · total stay':c==='Car Hire'?'Shared total':'Per person'}</span>${r.amount!==null?`<span class="bv-row-sub">Entered: ${cash(r.amount)}${r.split>1?' ÷ '+r.split:''}</span>`:''}</div><div class="bv-row-right">${r.amount!==null?`<div class="bv-row-cost">${cash(r.display)}</div><div class="bv-row-sub">per person</div>`:''}${r.avios?`<div class="bd-avios">${r.avios.toLocaleString('en-GB')} Avios</div>`:''}</div></div>`).join('')}</section>`
+  const split=rows[0].split;
+  const isShared=c==='Hotels'||c==='Car Hire';
+  const cashTotal=rows.reduce((total,row)=>total+(row.amount??0),0);
+  const aviosTotal=rows.reduce((total,row)=>total+row.avios,0);
+  const hasCash=rows.some(row=>row.amount!==null);
+  const costBasis=isShared?(split===1?'Paid by 1 person':'Shared across '+split+' people'):'Individual costs';
+  const cashSummary=hasCash?cash(cashTotal)+(isShared?' total':' per person'):'';
+  const aviosSummary=aviosTotal?aviosTotal.toLocaleString('en-GB')+' Avios':'';
+  const summary=[cashSummary,aviosSummary].filter(Boolean).join(' · ');
+  return `<section class="bv-panel" data-cost-panel="${c}" style="--accent:${colors[i]}"><div class="bv-panel-head"><span class="bv-panel-title"><span class="bd-section-icon">${categoryIcon(c)}</span>${c}<span class="bv-panel-subcount">${rows.length} entries</span></span><span class="bv-panel-total">${rows.some(r=>r.amount!==null)?cash(sums[i]):'Avios recorded'}</span></div>${summary?`<div class="bd-section-summary"><span>${costBasis}</span><strong>${summary}</strong></div>`:''}${rows.map(r=>`<div class="bv-row"><div class="bv-row-info"><div class="bv-row-name">${esc(r.name)}</div><div class="bv-row-meta">${esc(r.meta)}${r.ref?' · Ref: '+esc(r.ref):''}</div><span class="bd-basis">${c==='Hotels'?'Shared · total stay':c==='Car Hire'?'Shared total':'Per person'}</span>${r.amount!==null?`<span class="bv-row-sub">Entered: ${cash(r.amount)}${r.split>1?' ÷ '+r.split:''}</span>`:''}</div><div class="bv-row-right">${r.amount!==null?`<div class="bv-row-cost">${cash(r.display)}</div><div class="bv-row-sub">per person</div>`:''}${r.avios?`<div class="bd-avios">${r.avios.toLocaleString('en-GB')} Avios</div>`:''}</div></div>`).join('')}</section>`
  }).join('')}</div></div><div class="bv-footer">Hotel stay costs are split between two people.${sharedCarCosts?' Car hire and fuel are split between '+m.carSharers+' '+(m.carSharers===1?'person':'people')+'.':''} Flights, attractions and other transport are entered per person. Missing prices are excluded. </div>`:''}`;
  if(!readOnly&&m.hasCarHireBooking){
   const carPanel=root.querySelector('.bv-panel[data-cost-panel="Car Hire"]');
@@ -185,7 +194,7 @@ const style=document.createElement('style');style.textContent=`
 #budget-main .bd-car-settings input{width:64px;min-height:36px;padding:6px 8px;border:1px solid #dce3e6;border-radius:8px;color:#344b55;font:inherit}
 #budget-main [data-cost-panel="Car Hire"] .bd-section-icon,#budget-main [data-cost-panel="Car Hire"] .bv-panel-total{background:#e6f1ed}
 #budget-main .bd-car-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:9px}
-#budget-main .bd-car-total{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 12px;background:#e6f1ed;color:var(--accent);font-size:11px;padding:9px 14px}
+#budget-main .bd-section-summary{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 12px;background:color-mix(in srgb,var(--accent) 12%,white);color:var(--accent);font-size:11px;padding:9px 14px}
 #budget-main .bd-avios{font-weight:750;font-size:10px;color:var(--accent);margin-top:5px}
 #budget-main .bd-car-field{min-width:0}
 #budget-main .bd-car-field-label{display:block;font-size:9px;color:#6d818c;margin-bottom:6px;font-weight:700}
