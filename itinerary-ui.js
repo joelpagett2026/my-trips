@@ -627,12 +627,13 @@
 
       const total = 2 + nights + mealTotal + middleDays;
       const done = (outboundOk ? 1 : 0) + (returnOk ? 1 : 0) + hotelDone + mealDone + activityDone;
-      const pct = total ? Math.max(0, Math.min(100, Math.round((done / total) * 100))) : 100;
+      const planningComplete = STATE.meta?.planningComplete === true;
+      const pct = planningComplete || !total ? 100 : Math.max(0, Math.min(100, Math.round((done / total) * 100)));
 
-      const flightsOk = outboundOk && returnOk;
-      const hotelsOk = hotelDone === nights;
-      const mealsOk = mealDone === mealTotal;
-      const activitiesOk = activityDone === middleDays;
+      const flightsOk = planningComplete || (outboundOk && returnOk);
+      const hotelsOk = planningComplete || (hotelDone === nights);
+      const mealsOk = planningComplete || (mealDone === mealTotal);
+      const activitiesOk = planningComplete || (activityDone === middleDays);
 
       let flightCount = 0;
       let mealCount = 0;
