@@ -1400,16 +1400,29 @@ function renderCarHireDrawerHtml(tr, modeIcon) {
 
   let hireHtml = '';
   if (hire) {
-    let rows = '';
-    if (hire.company) rows += `<div class="tr-bk-row-item"><span class="tr-bk-row-key">Company</span><span class="tr-bk-row-val tr-bk-row-val--strong">${hire.company}</span></div>`;
-    if (hire.vehicle) rows += `<div class="tr-bk-row-item"><span class="tr-bk-row-key">Vehicle</span><span class="tr-bk-row-val">${hire.vehicle}</span></div>`;
-    if (hire.pickup?.loc) rows += `<div class="tr-bk-row-item"><span class="tr-bk-row-key">Pick-up</span><span class="tr-bk-row-val">${[hire.pickup.loc, hire.pickup.date, hire.pickup.time].filter(Boolean).join(' · ')}</span></div>`;
-    if (hire.dropoff?.loc) rows += `<div class="tr-bk-row-item"><span class="tr-bk-row-key">Drop-off</span><span class="tr-bk-row-val">${[hire.dropoff.loc, hire.dropoff.date, hire.dropoff.time].filter(Boolean).join(' · ')}</span></div>`;
-    if (hire.ref) rows += `<div class="tr-bk-row-item"><span class="tr-bk-row-key">Reference</span><span class="tr-bk-row-val">${hire.ref}</span></div>`;
+    const escapeValue = value => String(value ?? '').replace(/[&<>]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[char]);
+    const pickup = hire.pickup || {}, dropoff = hire.dropoff || {};
+    const location = pickup.loc?.trim();
+    const sharedLocation = location && location.toLowerCase() === dropoff.loc?.trim().toLowerCase();
+    const stop = (label, details) => {
+      const when = [details.date, details.time].filter(Boolean).map(escapeValue).join(' · ');
+      if (!details.loc && !when) return '';
+      return `<div style="min-width:0;padding:12px;border-radius:10px;background:var(--transport-bg);overflow-wrap:anywhere">
+        <div class="tr-bk-row-key" style="white-space:nowrap">${label}</div>
+        ${!sharedLocation && details.loc ? `<strong style="display:block;margin-top:4px">${escapeValue(details.loc)}</strong>` : ''}
+        ${when ? `<div style="margin-top:4px;font-size:13px">${when}</div>` : ''}
+      </div>`;
+    };
+    const row = (label, value) => value ? `<div class="tr-bk-row-item"><span class="tr-bk-row-key">${label}</span><span class="tr-bk-row-val" style="overflow-wrap:anywhere">${escapeValue(value)}</span></div>` : '';
+    const stops = stop('Pick-up', pickup) + stop('Drop-off', dropoff);
     const totalCost = totalCarHireCost(hire.costs);
-    if (totalCost) rows += `<div class="tr-bk-row-item"><span class="tr-bk-row-key">Total cost</span><span class="tr-bk-row-val tr-bk-row-val--strong">£${totalCost}</span></div>`;
-    if (hire.notes) rows += `<div class="tr-bk-row-item"><span class="tr-bk-row-key">Notes</span><span class="tr-bk-row-val">${hire.notes}</span></div>`;
-    if (rows) hireHtml = `<div class="ab-section tr-bk-card"><div class="ab-icon-h tr-section-title">Car Hire Booking</div><div class="tr-bk-rows">${rows}</div></div>`;
+    const rows = row('Vehicle', hire.vehicle) + row('Reference', hire.ref)
+      + row('Total cost', totalCost !== '' && totalCost != null ? '£' + totalCost : '') + row('Notes', hire.notes);
+    if (stops || rows) hireHtml = `<div class="ab-section tr-bk-card">
+      ${sharedLocation ? `<div style="margin-bottom:10px;overflow-wrap:anywhere"><div class="tr-bk-row-key">Pick-up and drop-off location</div><strong>${escapeValue(location)}</strong></div>` : ''}
+      ${stops ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;margin-bottom:8px">${stops}</div>` : ''}
+      ${rows ? `<div class="tr-bk-rows">${rows}</div>` : ''}
+    </div>`;
   }
   return journeyHtml + hireHtml;
 }
@@ -2966,7 +2979,7 @@ function openDrawerItem(dayIdx, itemIdx) {
   // Hide map button for transport items — they're not a single map point
   const mapBtn = document.querySelector('.dr-map-btn');
   if (mapBtn) mapBtn.style.display = isTransport ? 'none' : '';
-  document.getElementById('dr-title').textContent  = (isCarHire && !(item.transport && item.transport.hire)) ? 'Driving' : (item.title || '');
+  document.getElementById('dr-title').textContent  = isCarHire ? (item.transport.hire ? (item.transport.hire.company || 'Car hire') : 'Driving') : (item.title || '');
   const subVal = (isTransport || isMeal) ? '' : (item.sub && item.sub !== item.title ? item.sub : '');
   document.getElementById('dr-sub').textContent    = subVal;
   const srEl = document.getElementById('dr-status-row');
