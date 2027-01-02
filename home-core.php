@@ -36,6 +36,24 @@ if ($registryCount !== 1) {
     exit;
 }
 
+// Share the confirmed travel totals with the Trips dashboard.
+$tripsTemplate = @file_get_contents(__DIR__ . '/trips/index.html');
+if ($tripsTemplate !== false && preg_match('~const TRAVEL_TOTALS = Object\.freeze\((\{[^}]+\})\);~', $tripsTemplate, $travelMatch)) {
+    $travelTotals = json_decode($travelMatch[1], true);
+    $travelLabels = ['trips' => 'Trips taken', 'miles' => 'Miles travelled', 'days' => 'Days travelled', 'steps' => 'Steps', 'likes' => 'Likes'];
+    $travelStats = '';
+    foreach ($travelLabels as $key => $label) {
+        if (isset($travelTotals[$key]) && is_int($travelTotals[$key])) {
+            $value = number_format($travelTotals[$key]);
+            $travelStats .= '<div class="stat"><div class="stat-val">' . $value . '</div><div class="stat-lbl">' . $label . '</div></div>';
+        }
+    }
+    if ($travelStats !== '') {
+        $html = preg_replace('~<div class="stats-row">\s*<div class="stat"><div[^>]+id="hp-trips".*?</div>\s*</div>\s*</a>~s',
+            '<div class="stats-row travel-totals">' . $travelStats . '</div></a>', $html, 1);
+    }
+}
+
 $quickLinksPanel = <<<'HTML'
 <section class="coming-panel quick-links-panel">
   <div class="section-head">
@@ -174,6 +192,8 @@ $dashboardPolishStyle = <<<'HTML'
 
   .dashboard .coming-item[hidden],.dashboard .dash-card[hidden],.dashboard .quick-links-panel[hidden],.dashboard .main-grid[hidden],.dashboard .homepage-empty[hidden]{display:none!important;}
   .homepage-empty{background:var(--panel);border-radius:var(--radius);padding:20px;line-height:1.5;}
+  .travel-totals{grid-template-columns:repeat(auto-fit,minmax(80px,1fr));}
+  .travel-totals .stat{min-width:0;}
   .homepage-empty a{color:var(--teal);font-weight:700;}
 
   /* Compact quick-link navigation: one clean menu on mobile, one row on desktop. */
