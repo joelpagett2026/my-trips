@@ -7,6 +7,7 @@ $config = is_file($settings) ? require $settings : [];
 $hostHash = $config['host_password_hash'] ?? '';
 $database = $config['database'] ?? dirname($settings) . '/what-the-duck.sqlite';
 $isHostPage = isset($_GET['host']);
+if ($isHostPage) header('Referrer-Policy: no-referrer');
 if ($isHostPage || $_SERVER['REQUEST_METHOD'] === 'POST') {
     session_name('what_the_duck');
     session_set_cookie_params(['path' => rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/', 'httponly' => true, 'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off', 'samesite' => 'Strict']);
@@ -35,15 +36,15 @@ if ($setup) {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!hash_equals($_SESSION['csrf'], (string)($_POST['csrf'] ?? ''))) throw new DomainException('Refresh this page and try again.');
             $action = $_POST['action'] ?? '';
-            if ($action === 'login') {
-                if (!password_verify((string)($_POST['password'] ?? ''), $hostHash)) {
+            if ($action === 'unlock') {
+                if (!password_verify((string)($_POST['access_key'] ?? ''), $hostHash)) {
                     usleep(350000);
-                    throw new DomainException('That host password didn’t match.');
+                    throw new DomainException('This dashboard link couldn’t be verified.');
                 }
                 session_regenerate_id(true);
                 $_SESSION['duck_host'] = true;
             } elseif (!$host) {
-                throw new DomainException('Sign in as host first.');
+                throw new DomainException('Open your private dashboard link first.');
             } elseif ($action === 'logout') {
                 unset($_SESSION['duck_host']);
                 session_regenerate_id(true);
@@ -152,7 +153,11 @@ form{margin:.8rem 0}label{display:block;font-weight:650}input,button,select{font
 <section class="panel" aria-labelledby="host-title"><h2 id="host-title">Host controls</h2>
 <?php if ($error): ?><p class="error" role="alert"><?= esc($error) ?></p><?php endif; ?>
 <?php if (!$host): ?>
-<form method="post" action="?host"><?= $csrfField ?><input type="hidden" name="action" value="login"><label>Host password<input name="password" type="password" autocomplete="current-password" required></label><button>Sign in</button></form>
+<p id="dashboard-status" role="status">Open your private dashboard link to use these controls.</p>
+<form id="dashboard-unlock" method="post" action="?host" hidden><?= $csrfField ?>
+<input type="hidden" name="action" value="unlock">
+<input type="hidden" name="access_key">
+</form>
 <?php else: ?>
 <?php if (!$end): ?><form method="post" action="?host"><?= $csrfField ?><input type="hidden" name="action" value="start"><button>Start 12-hour hunt</button></form><?php endif; ?>
 <form method="post" action="?host"><?= $csrfField ?><input type="hidden" name="action" value="player"><label>Player or team name<input name="name" maxlength="32" required></label><button>Add player</button></form>
@@ -167,9 +172,19 @@ form{margin:.8rem 0}label{display:block;font-weight:650}input,button,select{font
 <form method="post" action="?host"><?= $csrfField ?><input type="hidden" name="action" value="logout"><button>Sign out</button></form>
 <?php endif; ?></section>
 <?php endif; ?>
-<footer><a href="<?= $isHostPage ? './' : '?host' ?>"><?= $isHostPage ? 'Back to leaderboard' : 'Host access' ?></a></footer>
+<?php if ($isHostPage): ?><footer><a href="./">Back to leaderboard</a></footer><?php endif; ?>
 </main>
 <script>
+if (location.hash.startsWith('#access=')) {
+  const accessKey = location.hash.slice('#access='.length);
+  history.replaceState(null, '', location.pathname + location.search);
+  const unlock = document.querySelector('#dashboard-unlock');
+  if (unlock && /^[a-f0-9]{36}$/.test(accessKey)) {
+    document.querySelector('#dashboard-status').textContent = 'Opening your dashboard…';
+    unlock.elements.access_key.value = accessKey;
+    unlock.submit();
+  }
+}
 let end = <?= $end ?>, offset = <?= time() ?> * 1000 - Date.now();
 const clock = document.querySelector('#clock');
 const board = document.querySelector('#board');
