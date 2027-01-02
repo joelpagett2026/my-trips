@@ -124,7 +124,7 @@ form{margin:.8rem 0}label{display:block;font-weight:650}input,button,select{font
 <body>
 <header>
 <?php if (is_file(__DIR__ . '/What-The-Duck-Logo.png')): ?><img src="What-The-Duck-Logo.png" alt="" width="1254" height="1254"><?php endif; ?>
-<h1>What The Duck!</h1><p>12-hour lodge duck hunt</p>
+<h1>What The Duck!</h1>
 </header>
 <main>
 <section class="rules" aria-label="Duck points">
