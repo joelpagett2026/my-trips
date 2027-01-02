@@ -254,10 +254,6 @@ function applyHomepageTrackerLayout() {
             <span class="travel-stat-label">Miles travelled</span>
             <strong class="travel-stat-value" id="hp-stat-miles">${total('travelMiles')}</strong>
           </div>
-          ${statsRow.dataset.travelDays ? `<div class="travel-stat">
-            <span class="travel-stat-label">Days travelled</span>
-            <strong class="travel-stat-value">${total('travelDays')}</strong>
-          </div>` : ''}
           <div class="travel-stats-cta">Open trip planner <span aria-hidden="true">→</span></div>`;
 
         if (!tripCard.querySelector('.trip-feature-shell')) {
