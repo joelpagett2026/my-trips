@@ -229,6 +229,10 @@ $coreFiles = [
 
 $subdirFiles = [
     'icons/fitness-barbell.png' => 'icons/fitness-barbell.png',
+    'icons/trip-stat-miles.png' => 'icons/trip-stat-miles.png',
+    'icons/trip-stat-trips.png' => 'icons/trip-stat-trips.png',
+    'icons/trip-stat-countries.png' => 'icons/trip-stat-countries.png',
+    'icons/trip-stat-days.png' => 'icons/trip-stat-days.png',
     'fitness/index.html' => 'fitness/index.html',
     'fitness/style.css' => 'fitness/style.css',
     'fitness/engine.js' => 'fitness/engine.js',
