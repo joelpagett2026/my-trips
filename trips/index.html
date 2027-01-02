@@ -101,9 +101,9 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover{opacity:0.8;}
 .modal-btn-create:hover{background:#0a6570;}
 
 /* ── DASHBOARD ── */
-.dash-inner{padding:15px 0;}
-@media (max-width:700px){.dash-inner{padding:16px 0 24px;}#mobile-dash-inner{padding:0;}}
-.dash-section{padding:clamp(10px, 1.6vh, 18px) 16px 0;}
+.dash-inner{display:flex;flex-direction:column;gap:clamp(10px, 1.6vh, 18px);padding:15px 0;}
+@media (max-width:700px){.dash-inner{padding:16px 0 24px;}#mobile-dash-inner{display:block;padding:0;}}
+.dash-section{padding:0 16px;}
 .dash-section-title{font-size:11px;font-weight:700;color:#888888;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:clamp(6px, 1vh, 12px);}
 
 /* Stats grid in dash */
@@ -126,7 +126,10 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover{opacity:0.8;}
 
 /* Upcoming trips in dash */
 .dash-upcoming-trip{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:0.5px solid rgba(0,0,0,0.06);}
-.dash-upcoming-trip:last-child{border-bottom:none;}
+#dash-upcoming-list .dash-upcoming-trip{color:inherit;text-decoration:none;padding:clamp(3px, 0.7vh, 11px) 0;}
+#dash-upcoming-list .dash-upcoming-trip:first-child{padding-top:0;}
+#dash-upcoming-list .dash-upcoming-trip:last-child{padding-bottom:0;border-bottom:0;}
+#trip-history .year-group:last-child{margin-bottom:0;}
 .dash-trip-flag{width:28px;height:19px;border-radius:3px;object-fit:cover;box-shadow:0 1px 3px rgba(0,0,0,0.15);flex-shrink:0;}
 .dash-trip-name{font-size:13px;font-weight:600;color:#444444;line-height:1.2;}
 .dash-trip-date{font-size:11px;color:#555555;margin-top:1px;}
@@ -734,10 +737,10 @@ async function initCountdown() {
   if (allTrips.length === 0) {
     upcomingEl.innerHTML = '<div style="font-size:12px;color:#666666;opacity:0.4;padding:8px 0;">No upcoming trips planned</div>';
   } else {
-    allTrips.forEach((t, i) => {
+    allTrips.forEach(t => {
       const a = document.createElement('a');
       a.href = t.url;
-      a.style.cssText = `text-decoration:none;color:inherit;display:flex;align-items:center;gap:10px;padding:10px 0;${i < allTrips.length-1 ? 'border-bottom:0.5px solid rgba(0,0,0,0.06);' : ''}`;
+      a.className = 'dash-upcoming-trip';
       const flagHtml = t.flags && t.flags.length
         ? t.flags.map(cc => `<img class="dash-trip-flag" src="https://flagcdn.com/w80/${cc}.png" alt="${cc}" style="width:28px;height:19px;border-radius:3px;object-fit:cover;box-shadow:0 1px 3px rgba(0,0,0,0.15);flex-shrink:0;">`).join('')
         : `<div style="width:28px;height:19px;border-radius:3px;background:#e8e8e8;flex-shrink:0;display:flex;align-items:center;justify-content:center;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#b8b8b8" stroke-width="2"><path d="M3 7l9-4 9 4v13l-9 4-9-4z"/><path d="M12 3v18"/><path d="M3 7l9 4 9-4"/></svg></div>`;
