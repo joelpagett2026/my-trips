@@ -462,14 +462,6 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover{opacity:0.8;}
           <div class="dash-stat-lbl" style="flex:1;margin:0;">Days travelled</div>
           <div class="dash-stat-val" style="color:#0e7a87;font-size:18px;" id="s-days">—</div>
         </div>
-        <div class="dash-stat" style="display:flex;align-items:center;gap:12px;padding:10px 14px;">
-          <div class="dash-stat-lbl" style="flex:1;margin:0;">Steps</div>
-          <div class="dash-stat-val" style="color:#0e7a87;font-size:18px;" id="s-steps">—</div>
-        </div>
-        <div class="dash-stat" style="display:flex;align-items:center;gap:12px;padding:10px 14px;">
-          <div class="dash-stat-lbl" style="flex:1;margin:0;">Likes</div>
-          <div class="dash-stat-val" style="color:#0e7a87;font-size:18px;" id="s-likes">—</div>
-        </div>
 
       </div>
     </div>
@@ -544,7 +536,7 @@ const PLANNED = {
 // Polarsteps historical baseline (countries already visited, miles already done)
 const PS_COUNTRIES = ['ae','at','be','ca','ch','cn','cr','cy','cz','de','dk','es','fi','fr','gb','gr','hr','hu','id','ie','it','je','jp','kr','lu','mc','my','nl','se','sg','tr','us','za'];
 // Confirmed Polarsteps snapshot, including Cyprus. The homepage reads these same totals.
-const TRAVEL_TOTALS = Object.freeze({"days":536,"trips":62,"miles":213408,"likes":0,"steps":317});
+const TRAVEL_TOTALS = Object.freeze({"days":536,"trips":62,"miles":213408});
 
 // ── COMPUTE LIVE STATS ────────────────────────────────────────────────
 function isCompleted(endDateStr) { return new Date(endDateStr) <= TODAY; }
@@ -679,9 +671,7 @@ document.getElementById('s-polarsteps-trips').textContent = TRAVEL_TOTALS.trips.
 document.getElementById('s-countries').textContent = liveCountryCount;
 document.getElementById('s-miles').textContent = TRAVEL_TOTALS.miles.toLocaleString('en-GB');
 
-for (const key of ['days','steps','likes']) {
-  document.getElementById('s-'+key).textContent = TRAVEL_TOTALS[key].toLocaleString('en-GB');
-}
+document.getElementById('s-days').textContent = TRAVEL_TOTALS.days.toLocaleString('en-GB');
 
 // ── FLAGS GRID (initial render) ───────────────────────────────────────
 const flagsGrid = document.getElementById('flags-grid');
