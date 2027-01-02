@@ -105,7 +105,12 @@ $newRegistryReturn = <<<'JS'
           ) || null;
         }
       }
+      const destination = String(t?.dest || '').trim();
+      const slug = String(t?.slug || '');
+      const isValencia = /^val(?:encia|necia)(?:\s+\d{4})?$/i.test(destination) || /^val(?:encia|necia)(?:-\d{4})?$/i.test(slug);
+      const knownFlags = isValencia ? ['es'] : [];
       const mergedFlags = Array.from(new Set([
+        ...knownFlags,
         ...((t && Array.isArray(t.flags)) ? t.flags : []),
         ...((planned && Array.isArray(planned.countries)) ? planned.countries : [])
       ].map(cc => String(cc || '').trim().toLowerCase()).filter(cc => /^[a-z]{2}$/.test(cc))));
