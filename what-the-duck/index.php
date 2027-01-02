@@ -50,6 +50,8 @@ if ($setup) {
                 session_regenerate_id(true);
             } elseif ($action === 'start') {
                 $db->prepare('UPDATE hunt SET started=? WHERE id=1 AND started=0')->execute([time()]);
+            } elseif ($action === 'reset_timer') {
+                $db->prepare('UPDATE hunt SET started=? WHERE id=1 AND started>0')->execute([time()]);
             } elseif ($action === 'player') {
                 $name = trim((string)($_POST['name'] ?? ''));
                 if (!preg_match('/^[\p{L}\p{N} .’!&_-]{1,32}$/u', $name)) throw new DomainException('Use 1–32 letters, numbers or simple punctuation.');
@@ -159,7 +161,11 @@ form{margin:.8rem 0}label{display:block;font-weight:650}input,button,select{font
 <input type="hidden" name="access_key">
 </form>
 <?php else: ?>
-<?php if (!$end): ?><form method="post" action="?host"><?= $csrfField ?><input type="hidden" name="action" value="start"><button>Start 12-hour hunt</button></form><?php endif; ?>
+<?php if (!$end): ?>
+<form method="post" action="?host"><?= $csrfField ?><input type="hidden" name="action" value="start"><button>Start 12-hour hunt</button></form>
+<?php else: ?>
+<form id="reset-timer" method="post" action="?host"><?= $csrfField ?><input type="hidden" name="action" value="reset_timer"><button>Reset timer to 12 hours</button></form>
+<?php endif; ?>
 <form method="post" action="?host"><?= $csrfField ?><input type="hidden" name="action" value="player"><label>Player or team name<input name="name" maxlength="32" required></label><button>Add player</button></form>
 <?php if ($end && $state['players']): ?>
 <form method="post" action="?host"><?= $csrfField ?><input type="hidden" name="action" value="score"><input type="hidden" name="request" value="<?= bin2hex(random_bytes(16)) ?>">
@@ -175,6 +181,9 @@ form{margin:.8rem 0}label{display:block;font-weight:650}input,button,select{font
 <?php if ($isHostPage): ?><footer><a href="./">Back to leaderboard</a></footer><?php endif; ?>
 </main>
 <script>
+document.querySelector('#reset-timer')?.addEventListener('submit', event => {
+  if (!confirm('Reset the countdown to 12 hours? All scores will be kept.')) event.preventDefault();
+});
 if (location.hash.startsWith('#access=')) {
   const accessKey = location.hash.slice('#access='.length);
   history.replaceState(null, '', location.pathname + location.search);
