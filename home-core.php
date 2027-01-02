@@ -40,7 +40,7 @@ if ($registryCount !== 1) {
 $tripsTemplate = @file_get_contents(__DIR__ . '/trips/index.html');
 if ($tripsTemplate !== false && preg_match('~const TRAVEL_TOTALS = Object\.freeze\((\{[^}]+\})\);~', $tripsTemplate, $travelMatch)) {
     $travelTotals = json_decode($travelMatch[1], true);
-    $travelLabels = ['trips' => 'Trips taken', 'miles' => 'Miles travelled', 'days' => 'Days travelled', 'steps' => 'Steps', 'likes' => 'Likes'];
+    $travelLabels = ['trips' => 'Trips taken', 'miles' => 'Miles travelled', 'days' => 'Days travelled'];
     $travelStats = '';
     foreach ($travelLabels as $key => $label) {
         if (isset($travelTotals[$key]) && is_int($travelTotals[$key])) {
