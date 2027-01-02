@@ -54,6 +54,7 @@ jobs:
           php -l db-config.php
           php -l template-runtime.php
           php -l deploy-webhook.php
+          php -l what-the-duck/index.php
           php -l trip.php
           php -l share.php
           php -l trips.php
@@ -222,6 +223,22 @@ jobs:
               raise SystemExit(f'deploy webhook missed required live files: {missing}')
           print(f'deployed against verified database with {count} active itineraries')
           PY
+
+      - name: Verify What The Duck deployment
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: |
+          # The bootstrap run replaces the webhook itself before it knows about these files.
+          if ! jq -e '.copied | index("what-the-duck/index.php") and index("what-the-duck/What-The-Duck-Logo.png")' /tmp/deploy.json >/dev/null; then
+            curl --fail --show-error --silent --retry 2 --retry-delay 2 \
+              --header "X-Deploy-Key: $DEPLOY_KEY" \
+              --output /tmp/duck-deploy.json \
+              "https://joelpagett.co.uk/deploy-webhook.php"
+            jq -e '.ok and ((.failed // []) | length == 0) and (.copied | index("what-the-duck/index.php") and index("what-the-duck/What-The-Duck-Logo.png"))' /tmp/duck-deploy.json >/dev/null
+          fi
+          curl --fail --show-error --silent "https://joelpagett.co.uk/what-the-duck/?board" \
+            | jq -e '(.players | type == "array") and (.end | type == "number")' >/dev/null
+          curl --fail --show-error --silent --output /dev/null "https://joelpagett.co.uk/what-the-duck/What-The-Duck-Logo.png"
 
       - name: Fetch live homepage response
         run: |

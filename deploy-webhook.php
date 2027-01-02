@@ -149,7 +149,7 @@ if (!$preflight['ok']) {
 
 $directories = [
     'trips', 'holidays', 'holidays/jonathan', 'concerts', 'shows',
-    'parks', 'icons', 'private', 'christmas',
+    'parks', 'icons', 'private', 'christmas', 'what-the-duck',
 ];
 foreach ($directories as $dir) {
     $path = PUBLIC_HTML . '/' . $dir;
@@ -236,6 +236,8 @@ $subdirFiles = [
     'christmas/index.html' => 'christmas/index.html',
     'christmas/style.css' => 'christmas/style.css',
     'christmas/app.js' => 'christmas/app.js',
+    'what-the-duck/index.php' => 'what-the-duck/index.php',
+    'what-the-duck/What-The-Duck-Logo.png' => 'what-the-duck/What-The-Duck-Logo.png',
     'trips/index.html' => 'trips/index.html',
     'holidays/index.html' => 'holidays/index.html',
     'holidays/allowance-data.js' => 'holidays/allowance-data.js',
