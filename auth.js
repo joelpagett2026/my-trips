@@ -230,6 +230,10 @@ function applyHomepageTrackerLayout() {
 
     if (tripCard && hero && statsRow) {
         statsRow.classList.add('travel-stats-row');
+        const total = key => {
+            const value = statsRow.dataset[key];
+            return /^\d+$/.test(value || '') ? Number(value).toLocaleString('en-GB') : '—';
+        };
         statsRow.innerHTML = `
           <div class="travel-stats-head">
             <span class="travel-stats-eyebrow">Travel at a glance</span>
@@ -238,7 +242,7 @@ function applyHomepageTrackerLayout() {
           <div class="travel-stat">
             <span class="travel-stat-icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span>
             <span class="travel-stat-label">Trips taken</span>
-            <strong class="travel-stat-value" id="hp-stat-trips">59</strong>
+            <strong class="travel-stat-value" id="hp-stat-trips">${total('travelTrips')}</strong>
           </div>
           <div class="travel-stat">
             <span class="travel-stat-icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2C8 6 8 18 12 22"/><path d="M12 2c4 4 4 16 0 20"/><path d="M2 12h20"/><path d="M3.5 7h17M3.5 17h17"/></svg></span>
@@ -248,8 +252,12 @@ function applyHomepageTrackerLayout() {
           <div class="travel-stat">
             <span class="travel-stat-icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 12l4.5-4.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><path d="M2 12h2M12 2v2M20.5 5.5l-1.4 1.4"/></svg></span>
             <span class="travel-stat-label">Miles travelled</span>
-            <strong class="travel-stat-value" id="hp-stat-miles">209,368</strong>
+            <strong class="travel-stat-value" id="hp-stat-miles">${total('travelMiles')}</strong>
           </div>
+          ${statsRow.dataset.travelDays ? `<div class="travel-stat">
+            <span class="travel-stat-label">Days travelled</span>
+            <strong class="travel-stat-value">${total('travelDays')}</strong>
+          </div>` : ''}
           <div class="travel-stats-cta">Open trip planner <span aria-hidden="true">→</span></div>`;
 
         if (!tripCard.querySelector('.trip-feature-shell')) {
@@ -476,8 +484,6 @@ async function updateHomepageTravelStats() {
     };
 
     const countries = new Set(['ae','at','be','ca','ch','cn','cr','cy','cz','de','dk','es','fi','fr','gb','gr','hr','hu','id','ie','it','je','jp','kr','lu','mc','my','nl','se','sg','tr','us','za']);
-    // Confirmed lifetime total; registry estimates must not alter this figure.
-    const miles = 209368;
     let tripCount = 58;
 
     Object.values(planned).forEach(trip => {
@@ -561,9 +567,10 @@ async function updateHomepageTravelStats() {
         const el = document.getElementById(id);
         if (el) el.textContent = value;
     };
-    setValue('hp-stat-trips', tripCount.toLocaleString('en-GB'));
+    if (!document.getElementById('hp-stat-trips')?.closest('[data-travel-trips]')) {
+        setValue('hp-stat-trips', tripCount.toLocaleString('en-GB'));
+    }
     setValue('hp-stat-countries', countries.size.toLocaleString('en-GB'));
-    setValue('hp-stat-miles', miles.toLocaleString('en-GB'));
 }
 
 function scheduleHomepageTravelStats() {
